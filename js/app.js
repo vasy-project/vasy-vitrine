@@ -819,11 +819,13 @@ function applyFilters() {
   const query = state.query.trim().toLocaleLowerCase("pt-BR");
   let list = state.products.filter(isValidProduct);
 
-  // As ofertas do hero (top 3) não se repetem na grade principal,
-  // nem como outro anúncio do mesmo produto.
-  if (state.heroItems.length) {
-    list = list.filter(product => !isSameAsAny(product, state.heroItems, { crossStore: true }));
-  }
+  // As ofertas do hero (top 3, os imperdíveis) CONTINUAM na
+  // grade principal: o hero é destaque, não substitui o card.
+  // Elas aparecem como qualquer super oferta (selo OFERTA
+  // IMPERDÍVEL e borda dourada quando 60%+). A deduplicação
+  // semântica da vitrine (state.products) segue valendo: o
+  // mesmo produto anunciado duas vezes na mesma loja entra
+  // uma vez só, no hero e na grade.
 
   if (state.nicheFilter) {
     list = list.filter(product =>
