@@ -2,12 +2,12 @@ const state = {
   products: [],
   filtered: [],
   heroItems: [],
-  heroIndex: 0,
+  nicheBanner: null,
+  nicheFilter: null,
   category: "Todas",
   marketplace: "Todos",
   query: "",
-  sort: "random",
-  heroTimer: null
+  sort: "random"
 };
 
 const $ = selector => document.querySelector(selector);
@@ -17,18 +17,20 @@ const els = {
   grid: $("#productsGrid"),
   categoryChips: $("#categoryChips"),
   resultCount: $("#resultCount"),
+  nicheChip: $("#nicheFilterChip"),
+  nicheChipLabel: $("#nicheFilterChipLabel"),
+  nicheChipClear: $("#nicheFilterChipClear"),
   emptyState: $("#emptyState"),
   
-  heroImage: $("#heroImage"),
-  heroTitle: $("#heroTitle"),
-  heroDiscount: $("#heroDiscount"),
-  heroOldPrice: $("#heroOldPrice"),
-  heroPrice: $("#heroPrice"),
-  heroButton: $("#heroButton"),
-  heroDots: $("#heroDots"),
-  heroRank: $("#heroRank"),
-  heroCurrent: $("#heroCurrent"),
-  heroTotal: $("#heroTotal"), 
+  heroTop3: $("#heroTop3"),
+  heroBigOff: $("#heroBigOff"),
+  heroStats: $("#heroStats"),
+  heroStatTotal: $("#heroStatTotal"),
+  heroStatMax: $("#heroStatMax"),
+  heroStatStores: $("#heroStatStores"),
+  heroStatStoresLabel: $("#heroStatStoresLabel"),
+  heroMarquee: $("#heroMarquee"),
+  heroMarqueeTrack: $("#heroMarqueeTrack"),
 
   sortSelect: $("#sortSelect"),
   marketplaceSelect: $("#marketplaceSelect"),
@@ -79,6 +81,10 @@ function escapeAttribute(value) {
    PRODUTO VÁLIDO
 ========================================================= */
 
+function productKey(product) {
+  return safeText(product?.affiliate_url).trim() || safeText(product?.title).trim().toLocaleLowerCase("pt-BR");
+}
+
 function isValidProduct(product) {
   const empty = product?.is_empty_card;
   return !(empty === true || empty === "true" || empty === 1 || empty === "1");
@@ -89,6 +95,9 @@ function isValidProduct(product) {
 ========================================================= */
 
 function loadProducts() {
+  if (Array.isArray(window.__VASY_PRODUCTS__)) {
+    return Promise.resolve(window.__VASY_PRODUCTS__);
+  }
   const timestamp = new Date().getTime();
   return fetch(`data/produtos.json?v=${timestamp}`, { cache: "no-store" })
     .then(response => {
@@ -212,6 +221,7 @@ function buildCategories() {
     `;
     button.addEventListener("click", () => {
       state.category = category;
+      state.nicheFilter = null;
       buildCategories();
       applyFilters();
       document.querySelector("#ofertas").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -245,7 +255,7 @@ function productCard(product) {
   const discount = Number(product.discount || 0);
   const oldPrice = Number(product.old_price || 0);
   const price = Number(product.price || 0);
-  const isSuperDeal = discount > 60;
+  const isSuperDeal = discount >= 60;
 
   if (isSuperDeal) { article.classList.add("super-deal"); }
   const marketplaceLogo = getMarketplaceLogo(product.marketplace);
@@ -279,33 +289,419 @@ function productCard(product) {
   return article;
 }
 
-function midPromoBanner(product) {
-  const article = document.createElement("article");
-  article.className = "mid-promo-banner";
-  const discount = Number(product.discount || 0);
-  const oldPrice = Number(product.old_price || 0);
-  const price = Number(product.price || 0);
-  const marketplaceLogo = getMarketplaceLogo(product.marketplace);
-  const marketplaceName = getMarketplaceCanonicalName(product.marketplace);
-  const buttonText = getMarketplaceButtonText(product.marketplace);
+/* =========================================================
+   BANNER DE NICHO — cada nicho com a sua cor
+   Agrupa as categorias canônicas (e nomes legados do JSON)
+   em nichos; fundo escuro mantido, cor do nicho no acento,
+   selo, botão e detalhes. O nicho do dia é escolhido entre
+   os mais fortes da vitrine e rotaciona a cada dia.
+========================================================= */
 
-  article.innerHTML = `
-    <div class="mid-promo-copy">
-      <span class="mid-promo-kicker">⚡ DESTAQUE VASY</span>
-      <h3>${escapeHTML(cleanTitle(product.title, 62))}</h3>
-      ${discount > 0 ? `<strong class="mid-promo-discount">-${discount}%</strong>` : ""}
-      ${oldPrice > price ? `<span class="mid-promo-old">De <s>${formatBRL(oldPrice)}</s> por</span>` : ""}
-      <strong class="mid-promo-price">${formatBRL(price)}</strong>
-      <a class="mid-promo-button" href="${escapeAttribute(product.affiliate_url)}" target="_blank" rel="noopener sponsored">
-        ${escapeHTML(buttonText)} <span>↗</span>
+const NICHES = [
+  { key: "beleza", label: "Beleza", color: "#ff69b4", light: "#ff9ecd", ink: "#2b0a1c",
+    categories: ["Beleza", "Saúde e Cuidados Pessoais", "Beleza Saude"],
+    tagline: "Skincare, cabelo e cuidados pessoais com desconto de verdade, direto nas lojas oficiais." },
+  { key: "casa-cozinha", label: "Casa e Cozinha", color: "#ff8a3d", light: "#ffb37a", ink: "#2b1400",
+    categories: ["Casa e Decoração", "Cozinha"],
+    tagline: "Para deixar a casa mais prática e bonita sem pagar preço cheio." },
+  { key: "ferramentas", label: "Ferramentas e Construção", color: "#ffc21c", light: "#ffd95e", ink: "#2b1e00",
+    categories: ["Ferramentas e Construção"],
+    tagline: "Ferramenta boa com preço de oportunidade para obra, reforma e manutenção." },
+  { key: "eletronicos", label: "Eletrônicos e Informática", color: "#38b6ff", light: "#8fd8ff", ink: "#06283d",
+    categories: ["Eletrônicos e TV", "Computadores e Informática", "Celulares e Comunicação", "Dispositivos Amazon", "Pc", "Eletronicos Portateis"],
+    tagline: "TV, celular, informática e gadgets com desconto real nas lojas oficiais." },
+  { key: "games", label: "Games", color: "#8b5cf6", light: "#c4a1ff", ink: "#ffffff",
+    categories: ["Videogames"],
+    tagline: "Jogos e acessórios para aproveitar sem estourar o orçamento." },
+  { key: "pet", label: "Pet Shop", color: "#14c8b0", light: "#7deeda", ink: "#04302a",
+    categories: ["Pet Shop"],
+    tagline: "Tudo para o seu pet com preço mais leve para você." },
+  { key: "brinquedos", label: "Brinquedos e Jogos", color: "#ffcf3f", light: "#ffe27a", ink: "#2b2100",
+    categories: ["Brinquedos e Jogos"],
+    tagline: "Diversão para a criançada com desconto de verdade." },
+  { key: "esportes", label: "Esportes e Aventura", color: "#2fd35f", light: "#8bf0a8", ink: "#06300f",
+    categories: ["Esportes e Aventura"],
+    tagline: "Equipamento e vestuário para se mexer pagando menos." },
+  { key: "moda", label: "Moda e Vestuário", color: "#c084fc", light: "#dcb8ff", ink: "#2a0a45",
+    categories: ["Moda e Vestuário"],
+    tagline: "Roupas, calçados e acessórios selecionados com desconto real." },
+  { key: "alimentos", label: "Alimentos e Bebidas", color: "#ff6b5e", light: "#ffa79d", ink: "#330b07",
+    categories: ["Alimentos e Bebidas"],
+    tagline: "Para encher a despensa sem pesar no bolso." },
+  { key: "bebes", label: "Bebês", color: "#7dd3fc", light: "#bae6fd", ink: "#082f49",
+    categories: ["Bebês"],
+    tagline: "Cuidados e enxoval do bebê com preço de oportunidade." },
+  { key: "livros", label: "Livros", color: "#e0b15c", light: "#f2d194", ink: "#2b1d05",
+    categories: ["Livros"],
+    tagline: "Boa leitura com desconto para montar a sua estante." },
+  { key: "automotivo", label: "Automotivo", color: "#a8bdd3", light: "#cfdce9", ink: "#16222e",
+    categories: ["Automotivo"],
+    tagline: "Acessórios e cuidados para o carro pagando menos." },
+  { key: "papelaria", label: "Papelaria e Escritório", color: "#e9c46a", light: "#f4dc9a", ink: "#2b2105",
+    categories: ["Papelaria e Escritório"],
+    tagline: "Material de escritório e estudo com desconto real." }
+];
+
+function normalizeCategoryName(category) {
+  return safeText(category)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .trim().toLocaleLowerCase("pt-BR");
+}
+
+NICHES.forEach(niche => {
+  niche.categorySet = new Set(niche.categories.map(normalizeCategoryName));
+});
+
+function nicheOfProduct(product) {
+  const name = normalizeCategoryName(product?.category);
+  return NICHES.find(niche => niche.categorySet.has(name)) || null;
+}
+
+function isNicheBannerContext() {
+  // O banner é a quebra da grade principal: aparece na vitrine
+  // sem filtro. Filtrando/buscando, ele sai e os produtos dele
+  // voltam para a grade (nada some da vitrine).
+  return !state.nicheFilter &&
+    state.category === "Todas" &&
+    !state.query.trim() &&
+    state.marketplace === "Todos";
+}
+
+function buildNicheBanner() {
+  const heroKeys = new Set(state.heroItems.map(productKey));
+  const pool = state.products.filter(product =>
+    isValidProduct(product) &&
+    !heroKeys.has(productKey(product)) &&
+    Number(product.discount || 0) > 0 &&
+    Number(product.price || 0) > 0 &&
+    safeText(product.affiliate_url).trim() &&
+    safeText(product.image_url).trim() &&
+    safeText(product.title).trim()
+  );
+
+  const candidates = NICHES.map(niche => {
+    const seen = new Set();
+    const items = pool
+      .filter(product => niche.categorySet.has(normalizeCategoryName(product.category)))
+      .sort((a, b) =>
+        Number(b.discount || 0) - Number(a.discount || 0) ||
+        Number(b.score || 0) - Number(a.score || 0)
+      )
+      .filter(product => {
+        const key = productKey(product);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    const top3 = items.slice(0, 3);
+    const avgTop3 = top3.length
+      ? top3.reduce((sum, product) => sum + Number(product.discount || 0), 0) / top3.length
+      : 0;
+    const superCount = items.filter(product => Number(product.discount || 0) >= 60).length;
+    return {
+      niche,
+      items,
+      top3,
+      avgTop3,
+      // Força do nicho: desconto médio dos 3 destaques, volume
+      // de ofertas e presença de super ofertas.
+      strength: avgTop3 + Math.min(items.length, 12) * 0.8 + superCount * 2
+    };
+  })
+    // Nicho elegível: pelo menos 3 produtos e descontos bons.
+    .filter(candidate =>
+      candidate.items.length >= 3 &&
+      candidate.avgTop3 >= 30 &&
+      Number(candidate.top3[0]?.discount || 0) >= 35
+    )
+    .sort((a, b) => b.strength - a.strength);
+
+  if (!candidates.length) {
+    state.nicheBanner = null;
+    return;
+  }
+
+  // Rotação diária entre os nichos mais fortes: muda a cada dia,
+  // sem repetir sempre o mesmo, e fica estável durante o dia.
+  const strongest = candidates.slice(0, 4);
+  const now = new Date();
+  const dayNumber = Math.floor(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000
+  );
+  const chosen = strongest[dayNumber % strongest.length];
+
+  state.nicheBanner = {
+    niche: chosen.niche,
+    items: chosen.top3,
+    total: chosen.items.length
+  };
+}
+
+function nicheBannerElement() {
+  const { niche, items, total } = state.nicheBanner;
+  const section = document.createElement("article");
+  section.className = "niche-banner";
+  section.dataset.niche = niche.key;
+  section.style.setProperty("--niche", niche.color);
+  section.style.setProperty("--niche-light", niche.light);
+  section.style.setProperty("--niche-ink", niche.ink);
+  section.setAttribute("aria-label", `Destaque do nicho ${niche.label}`);
+
+  const cards = items.map(product => {
+    const discount = Number(product.discount || 0);
+    const oldPrice = Number(product.old_price || 0);
+    const price = Number(product.price || 0);
+    return `
+      <a class="niche-card" href="${escapeAttribute(product.affiliate_url)}" target="_blank" rel="noopener sponsored">
+        ${discount > 0 ? `<span class="niche-card-off">-${discount}%</span>` : ""}
+        <img src="${escapeAttribute(product.image_url)}" alt="${escapeAttribute(product.title)}" loading="lazy">
+        <h4>${escapeHTML(cleanTitle(product.title, 80))}</h4>
+        ${oldPrice > price ? `<span class="niche-card-old">De <s>${formatBRL(oldPrice)}</s></span>` : ""}
+        <strong class="niche-card-price">${formatBRL(price)}</strong>
+        <span class="niche-card-store">${escapeHTML(getMarketplaceCanonicalName(product.marketplace))}</span>
       </a>
-    </div>
-    <div class="mid-promo-image">
-      ${marketplaceLogo ? `<img class="mid-promo-marketplace" src="${escapeAttribute(marketplaceLogo)}" alt="${escapeAttribute(marketplaceName)}">` : ""}
-      <img class="mid-promo-product" src="${escapeAttribute(product.image_url)}" alt="${escapeAttribute(product.title)}" loading="lazy">
+    `;
+  }).join("");
+
+  section.innerHTML = `
+    <div class="niche-banner-grid">
+      <div class="niche-banner-copy">
+        <span class="niche-kicker">✦ NICHO EM DESTAQUE</span>
+        <h3>${escapeHTML(niche.label)} em <em>oferta</em></h3>
+        <p>${escapeHTML(niche.tagline)}</p>
+        <p class="niche-banner-meta">${total} ${total === 1 ? "oferta" : "ofertas"} neste nicho hoje</p>
+        <button class="niche-banner-button" type="button">Ver ofertas de ${escapeHTML(niche.label)} <span>→</span></button>
+      </div>
+      <div class="niche-cards">${cards}</div>
     </div>
   `;
-  return article;
+
+  section.querySelector(".niche-banner-button").addEventListener("click", () => {
+    state.nicheFilter = niche;
+    state.category = "Todas";
+    buildCategories();
+    applyFilters();
+    document.querySelector("#ofertas").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  return section;
+}
+
+/* =========================================================
+   CONVITE WHATSAPP — segunda quebra da grade
+   WhatsApp é o canal principal (botão grande); Instagram,
+   Telegram e Pinterest entram como secundários, menores.
+   URLs reutilizadas exatamente como já estavam no rodapé
+   do site (e o convite do grupo, também no bot_whatsapp).
+========================================================= */
+
+const SOCIAL_LINKS = {
+  whatsapp: "https://chat.whatsapp.com/IQx2CZN3iutAzV49PNfB9J?s=sh&p=a&mlu=4&ilr=4",
+  instagram: "https://www.instagram.com/vasy.ofertas/",
+  telegram: "https://t.me/vasyofertas",
+  pinterest: "https://br.pinterest.com/vasyofertas/"
+};
+
+const SOCIAL_ICON_PATHS = {
+  whatsapp: "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",
+  instagram: "M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z",
+  telegram: "M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161c-.18 1.897-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.905-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.506-.163-.907-.25-1.353-.255-.632-.007-.905.346-.905.346s.013.005.02.013c.068.084.281.334 1.157.652.89.324 2.115.772 3.018 1.1.916.333 1.405.516 1.874.686.636.231 1.233.275 1.761.135.597-.159 1.825-.745 2.083-1.464.258-.72.258-1.336.181-1.464-.077-.128-.283-.205-.595-.36z",
+  pinterest: "M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.951-7.252 4.168 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.366 18.625.002 12.017 0z"
+};
+
+function socialIcon(name) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${SOCIAL_ICON_PATHS[name]}"/></svg>`;
+}
+
+/* Rotina real de envios do grupo: 3 por dia, sem spam */
+const WHATSAPP_SENDS = [
+  { icon: "☀️", period: "Manhã", time: "11:30", text: "As primeiras ofertas do dia para você aproveitar cedo." },
+  { icon: "🌤️", period: "Tarde", time: "15:30", text: "Novidades que entraram e descontos que continuam valendo." },
+  { icon: "🌙", period: "Noite", time: "19:30", text: "O fechamento do dia com as melhores oportunidades." }
+];
+
+function shortOfferTitle(title, maxLength = 54) {
+  const clean = safeText(title).trim();
+  if (clean.length <= maxLength) return clean;
+  const cut = clean.slice(0, maxLength);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 24 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+}
+
+/* Ofertas da conversa do celular: as mais fortes da vitrine
+   atual, fora do top 3 do hero e do banner de nicho. */
+function whatsappOfferItems() {
+  const excluded = new Set([
+    ...state.heroItems.map(productKey),
+    ...(state.nicheBanner ? state.nicheBanner.items.map(productKey) : [])
+  ]);
+  const seen = new Set();
+  const candidates = state.products
+    .filter(product =>
+      isValidProduct(product) &&
+      safeText(product.image_url).trim() &&
+      safeText(product.affiliate_url).trim() &&
+      Number(product.price) > 0 &&
+      Number(product.discount) > 0
+    )
+    .sort((a, b) => Number(b.discount || 0) - Number(a.discount || 0));
+
+  const pick = allowExcluded => {
+    const items = [];
+    for (const product of candidates) {
+      const key = productKey(product);
+      if (seen.has(key) || (!allowExcluded && excluded.has(key))) continue;
+      seen.add(key);
+      items.push(product);
+      if (items.length === 3) break;
+    }
+    return items;
+  };
+
+  const items = pick(false);
+  return items.length >= 2 ? items : [...items, ...pick(true)].slice(0, 3);
+}
+
+function whatsappInviteElement() {
+  const section = document.createElement("article");
+  section.className = "whatsapp-invite";
+  section.setAttribute("aria-label", "Convite para o grupo VIP no WhatsApp e outras redes do VASY");
+
+  const secondary = [
+    ["instagram", "Instagram"],
+    ["telegram", "Telegram"],
+    ["pinterest", "Pinterest"]
+  ].map(([key, label]) => `
+        <a class="whatsapp-invite-social" href="${SOCIAL_LINKS[key]}" target="_blank" rel="noopener noreferrer">
+          ${socialIcon(key)}<span>${label}</span>
+        </a>`).join("");
+
+  const offers = whatsappOfferItems();
+  const messages = offers.length
+    ? offers.map((product, index) => {
+        const discount = Math.round(Number(product.discount || 0));
+        const oldPrice = Number(product.old_price || 0);
+        const marketplaceName = getMarketplaceCanonicalName(product.marketplace);
+        return `
+        <a class="whatsapp-msg" href="${escapeAttribute(product.affiliate_url)}" target="_blank" rel="noopener sponsored">
+          <img src="${escapeAttribute(product.image_url)}" alt="" loading="lazy">
+          <span class="whatsapp-msg-body">
+            <strong>🔥 ${escapeHTML(shortOfferTitle(product.title))}</strong>
+            <span class="whatsapp-msg-prices">${oldPrice > Number(product.price) ? `<s>${formatBRL(oldPrice)}</s> ` : ""}<b>${formatBRL(product.price)}</b>${discount > 0 ? ` <i>-${discount}%</i>` : ""}</span>
+            <span class="whatsapp-msg-link">Ver ${marketplaceName ? `na ${escapeHTML(marketplaceName)}` : "a oferta"} ↗</span>
+          </span>
+          <time>${WHATSAPP_SENDS[index % WHATSAPP_SENDS.length].time}</time>
+        </a>`;
+      }).join("")
+    : `
+        <p class="whatsapp-bubble">🔥 As ofertas selecionadas de hoje já estão aqui!</p>
+        <p class="whatsapp-bubble">Só entra desconto de verdade. Toque na oferta e compre na loja oficial. ✅</p>`;
+
+  const routineRows = WHATSAPP_SENDS.map(send => `
+        <div class="whatsapp-routine-row">
+          <span class="whatsapp-routine-icon" aria-hidden="true">${send.icon}</span>
+          <span class="whatsapp-routine-text">
+            <strong>${send.period} · ${send.time}</strong>
+            <span>${send.text}</span>
+          </span>
+        </div>`).join("");
+
+  section.innerHTML = `
+    <div class="whatsapp-invite-grid">
+      <div class="whatsapp-invite-copy">
+        <span class="whatsapp-invite-kicker">GRUPO VIP NO WHATSAPP</span>
+        <h3>Receba as melhores ofertas no seu <em>WhatsApp</em></h3>
+        <p>Ofertas selecionadas todos os dias, só com desconto de verdade, direto no seu celular. Você toca, compra na loja oficial e pronto — sem precisar ficar procurando.</p>
+        <ul class="whatsapp-invite-benefits">
+          <li>✓ Só desconto de verdade</li>
+          <li>✓ Direto no celular</li>
+          <li>✓ Lojas oficiais</li>
+          <li>✓ Só 3 envios por dia, sem encher seu WhatsApp</li>
+        </ul>
+        <a class="whatsapp-invite-button" href="${SOCIAL_LINKS.whatsapp}" target="_blank" rel="noopener noreferrer">
+          ${socialIcon("whatsapp")}<span>Entrar no grupo VIP</span>
+        </a>
+        <div class="whatsapp-invite-secondary">
+          <span class="whatsapp-invite-secondary-label">Também estamos no</span>
+          <div class="whatsapp-invite-socials">${secondary}
+          </div>
+        </div>
+      </div>
+      <div class="whatsapp-visual">
+        <div class="whatsapp-phone">
+          <div class="whatsapp-phone-notch" aria-hidden="true"></div>
+          <div class="whatsapp-chat-header">
+            <img class="whatsapp-chat-avatar" src="favicon.png" alt="">
+            <span class="whatsapp-chat-title"><strong>VASY - Ofertas e Achados 🔥</strong><small>Grupo VIP</small></span>
+            <span class="whatsapp-chat-dots" aria-hidden="true">•••</span>
+          </div>
+          <div class="whatsapp-chat-body">
+            <span class="whatsapp-chat-day">HOJE</span>${messages}
+          </div>
+          <div class="whatsapp-phone-input" aria-hidden="true"><span>Mensagem</span><span>🎤</span></div>
+        </div>
+        <div class="whatsapp-routine">
+          <div class="whatsapp-routine-head">
+            <strong>Sua rotina de ofertas</strong>
+            <span>✓ sem spam</span>
+          </div>${routineRows}
+          <p class="whatsapp-routine-foot">Só 3 mensagens por dia. Nada de encher seu WhatsApp.</p>
+        </div>
+      </div>
+    </div>
+  `;
+  return section;
+}
+
+/* =========================================================
+   FAIXA DE CONFIANÇA — terceira quebra da grade
+   Sem destaque de produto: reforça o diferencial da VASY
+   no meio da grade, respondendo a dúvida de quem viu preço
+   baixo. Textos fixos, sem mencionar automação.
+========================================================= */
+
+const TRUST_SEALS = [
+  {
+    icon: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>`,
+    title: "Desconto real, sem preço inflado",
+    text: "Só entra oferta com desconto de verdade sobre o preço da loja."
+  },
+  {
+    icon: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9l1.5-5h15L21 9M3 9v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M3 9h18M9 21v-6h6v6"/></svg>`,
+    title: "Compra na loja oficial",
+    text: "Você clica e finaliza direto na Amazon, Magalu e outras lojas oficiais."
+  },
+  {
+    icon: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>`,
+    title: "Ofertas atualizadas todos os dias",
+    text: "Selecionamos ofertas novas diariamente e tiramos o que acabou."
+  },
+  {
+    icon: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>`,
+    title: "Sem cadastro para ver",
+    text: "É só entrar, escolher e clicar. Nenhum formulário no caminho."
+  }
+];
+
+function trustStripElement() {
+  const section = document.createElement("article");
+  section.className = "trust-strip";
+  section.setAttribute("aria-label", "Por que comprar pelas ofertas da VASY");
+
+  const seals = TRUST_SEALS.map(seal => `
+      <div class="trust-seal">
+        <div class="trust-seal-icon">${seal.icon}</div>
+        <h4>${seal.title}</h4>
+        <p>${seal.text}</p>
+      </div>`).join("");
+
+  section.innerHTML = `
+    <span class="trust-kicker">✦ Por que a VASY</span>
+    <h3>Oferta boa de verdade, <em>sem pegadinha</em></h3>
+    <div class="trust-seals">${seals}
+    </div>
+  `;
+  return section;
 }
 
 /* =========================================================
@@ -316,8 +712,25 @@ function applyFilters() {
   const query = state.query.trim().toLocaleLowerCase("pt-BR");
   let list = state.products.filter(isValidProduct);
 
-  if (state.category !== "Todas") {
+  // As ofertas do hero (top 3) não se repetem na grade principal.
+  if (state.heroItems.length) {
+    const heroKeys = new Set(state.heroItems.map(productKey));
+    list = list.filter(product => !heroKeys.has(productKey(product)));
+  }
+
+  if (state.nicheFilter) {
+    list = list.filter(product =>
+      state.nicheFilter.categorySet.has(normalizeCategoryName(product.category))
+    );
+  } else if (state.category !== "Todas") {
     list = list.filter(product => product.category === state.category);
+  }
+
+  // Com o banner visível, os 3 produtos dele não repetem na grade.
+  // Filtrando o nicho (banner oculto), eles voltam para a grade.
+  if (state.nicheBanner && isNicheBannerContext()) {
+    const bannerKeys = new Set(state.nicheBanner.items.map(productKey));
+    list = list.filter(product => !bannerKeys.has(productKey(product)));
   }
 
   if (state.marketplace !== "Todos") {
@@ -344,6 +757,16 @@ function applyFilters() {
 }
 
 function syncFilterUI() {
+  if (els.nicheChip) {
+    if (state.nicheFilter) {
+      els.nicheChip.hidden = false;
+      els.nicheChip.style.setProperty("--niche", state.nicheFilter.color);
+      els.nicheChip.style.setProperty("--niche-ink", state.nicheFilter.ink);
+      els.nicheChipLabel.textContent = `Filtro: ${state.nicheFilter.label}`;
+    } else {
+      els.nicheChip.hidden = true;
+    }
+  }
   els.sortSelect.value = state.sort;
   els.marketplaceSelect.value = state.marketplace;
   $$(".quick-filter").forEach(button => {
@@ -362,126 +785,152 @@ function renderGrid() {
   }
 
   els.emptyState.hidden = true;
-  const bannerIndex = products.length > 8 ? 8 : -1;
+
+  // Quebras da sequência, só na vitrine sem filtro/busca e sem
+  // substituir nenhum produto da grade:
+  // 1) banner de nicho depois dos 8 primeiros cards;
+  // 2) convite do WhatsApp depois da 4ª faixa de cards do
+  //    desktop (16 cards);
+  // 3) faixa de confiança depois de mais 4 faixas (32 cards).
+  // Nas telas menores mantemos as mesmas contagens de cards,
+  // para preservar a ordem e o respiro entre as quebras.
+  // Limiares: com menos de 17 produtos na grade o convite não
+  // aparece e com menos de 33 a faixa de confiança também não
+  // (nada de bloco órfão no fim da grade).
+  const showBanner = Boolean(state.nicheBanner) && isNicheBannerContext() && products.length >= 4;
+  const bannerIndex = showBanner ? Math.min(8, products.length) : -1;
+  const showWhatsappInvite = isNicheBannerContext() && products.length >= 17;
+  const whatsappIndex = showWhatsappInvite ? 16 : -1;
+  const showTrustStrip = isNicheBannerContext() && products.length >= 33;
+  const trustIndex = showTrustStrip ? 32 : -1;
 
   products.forEach((product, index) => {
     if (index === bannerIndex) {
-      els.grid.appendChild(midPromoBanner(product));
-      return;
+      els.grid.appendChild(nicheBannerElement());
+    }
+    if (index === whatsappIndex) {
+      els.grid.appendChild(whatsappInviteElement());
+    }
+    if (index === trustIndex) {
+      els.grid.appendChild(trustStripElement());
     }
     els.grid.appendChild(productCard(product));
   });
+  if (bannerIndex === products.length) {
+    els.grid.appendChild(nicheBannerElement());
+  }
 
   const total = products.length;
-  els.resultCount.textContent = `${total} ${total === 1 ? "oferta encontrada" : "ofertas encontradas"}`;
+  els.resultCount.textContent = state.nicheFilter
+    ? `${total} ${total === 1 ? "oferta" : "ofertas"} de ${state.nicheFilter.label}`
+    : `${total} ${total === 1 ? "oferta encontrada" : "ofertas encontradas"}`;
 }
 
 /* =========================================================
-   HERO BANNER DINÂMICO (ROLETA)
+   HERO "IMPACTO DIRETO" — TOP 3 DESCONTOS REAIS
+   Alimentado pelo mesmo data/produtos.json da grade.
+   Estatísticas calculadas dos dados; sem dado, o bloco some.
 ========================================================= */
 
-function setHero(index, resetTimer = false) {
-  if (!state.heroItems.length) return;
+function heroCard(product) {
+  const discount = Number(product.discount || 0);
+  const oldPrice = Number(product.old_price || 0);
+  const price = Number(product.price || 0);
+  const isSuperDeal = discount >= 60;
+  const marketplaceName = getMarketplaceCanonicalName(product.marketplace);
 
-  const heroEl = $(".hero");
-  const nextIndex = (index + state.heroItems.length) % state.heroItems.length;
-  const previousIndex = state.heroIndex;
-  const direction = (nextIndex > previousIndex) || (previousIndex === state.heroItems.length - 1 && nextIndex === 0)
-    ? "forward"
-    : "backward";
-
-  heroEl.classList.remove("hero-swap-out", "hero-swap-in-left", "hero-swap-in-right");
-  if (previousIndex >= 0) {
-    void heroEl.offsetWidth;
-    heroEl.classList.add("hero-swap-out");
-  }
-
-  const render = () => {
-    state.heroIndex = nextIndex;
-    const product = state.heroItems[state.heroIndex];
-
-    els.heroImage.src = product.image_url;
-    els.heroImage.alt = cleanTitle(product.title, 90);
-
-    if (els.heroRank) els.heroRank.textContent = state.heroIndex + 1;
-    if (els.heroCurrent) els.heroCurrent.textContent = state.heroIndex + 1;
-    if (els.heroTotal) els.heroTotal.textContent = state.heroItems.length;
-
-    els.heroTitle.textContent = cleanTitle(product.title, 70);
-    els.heroDiscount.textContent = `-${Number(product.discount || 0)}%`;
-
-    const oldPrice = Number(product.old_price || 0);
-    const price = Number(product.price || 0);
-    els.heroOldPrice.textContent = oldPrice > price ? `DE ${formatBRL(oldPrice)} POR` : "";
-    els.heroPrice.textContent = formatBRL(price);
-    els.heroButton.href = product.affiliate_url;
-
-    [...els.heroDots.children].forEach((dot, dotIndex) => {
-      dot.classList.toggle("active", dotIndex === state.heroIndex);
-    });
-
-    heroEl.classList.remove("hero-swap-out");
-    heroEl.classList.add(direction === "forward" ? "hero-swap-in-left" : "hero-swap-in-right");
-    window.setTimeout(() => heroEl.classList.remove("hero-swap-in-left", "hero-swap-in-right"), 520);
-  };
-
-  if (previousIndex >= 0) {
-    window.setTimeout(render, 225);
-  } else {
-    render();
-  }
-
-  if (resetTimer) restartHeroTimer();
+  const card = document.createElement("a");
+  card.className = "impact-card" + (isSuperDeal ? " super-deal" : "");
+  card.href = product.affiliate_url;
+  card.target = "_blank";
+  card.rel = "noopener sponsored";
+  card.innerHTML = `
+    ${isSuperDeal ? `<span class="super-deal-label">OFERTA IMPERDÍVEL</span>` : ""}
+    <img class="impact-card-img" src="${escapeAttribute(product.image_url)}" alt="${escapeAttribute(product.title)}" loading="lazy">
+    <div class="impact-card-body">
+      <div class="impact-card-top">
+        <span class="impact-off">-${discount}%</span>
+        ${oldPrice > price ? `<span class="impact-old">De <s>${formatBRL(oldPrice)}</s></span>` : ""}
+      </div>
+      <h3>${escapeHTML(cleanTitle(product.title, 90))}</h3>
+      <strong class="impact-price">${formatBRL(price)}</strong>
+      <span class="impact-meta">${escapeHTML(marketplaceName)}${product.category ? ` · ${escapeHTML(product.category)}` : ""}</span>
+    </div>
+  `;
+  return card;
 }
-
-
-/* =========================================================
-   HERO BANNER DINÂMICO — 5 OFERTAS
-========================================================= */
 
 function buildHero() {
-  const validDeals = state.products.filter(
-    product => isValidProduct(product) && Number(product.discount || 0) > 0
-  );
+  const valid = state.products.filter(isValidProduct);
 
-  const topDeals = [...validDeals]
-    .sort((a, b) => Number(b.discount || 0) - Number(a.discount || 0))
-    .slice(0, 5);
-
-  // Mistura apenas as 5 selecionadas para manter o carrossel variado,
-  // sem deixar a quantidade de slides mudar.
-  for (let i = topDeals.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [topDeals[i], topDeals[j]] = [topDeals[j], topDeals[i]];
-  }
+  // Top 3 maiores descontos reais, sem repetir o mesmo produto.
+  const seen = new Set();
+  const topDeals = [...valid]
+    .filter(product =>
+      Number(product.discount || 0) > 0 &&
+      Number(product.price || 0) > 0 &&
+      safeText(product.affiliate_url).trim() &&
+      safeText(product.image_url).trim() &&
+      safeText(product.title).trim()
+    )
+    .sort((a, b) =>
+      Number(b.discount || 0) - Number(a.discount || 0) ||
+      Number(b.score || 0) - Number(a.score || 0)
+    )
+    .filter(product => {
+      const key = productKey(product);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 3);
 
   state.heroItems = topDeals;
 
-  els.heroDots.innerHTML = "";
-
-  state.heroItems.forEach((_, index) => {
-    const dot = document.createElement("button");
-    dot.type = "button";
-    dot.setAttribute("aria-label", `Ir para oferta ${index + 1}`);
-    dot.addEventListener("click", () => setHero(index, true));
-    els.heroDots.appendChild(dot);
-  });
-
-  if (els.heroTotal) {
-    els.heroTotal.textContent = state.heroItems.length;
+  els.heroTop3.innerHTML = "";
+  if (topDeals.length) {
+    topDeals.forEach(product => els.heroTop3.appendChild(heroCard(product)));
+  } else {
+    els.heroTop3.innerHTML = `<p class="impact-loading">Nenhuma oferta em destaque no momento.</p>`;
   }
 
-  setHero(0);
-  restartHeroTimer();
-}
+  // Estatísticas reais da vitrine atual.
+  if (valid.length) {
+    const maxDiscount = Math.max(...valid.map(product => Number(product.discount || 0)));
+    const stores = [...new Set(valid.map(product => getMarketplaceCanonicalName(product.marketplace)).filter(Boolean))];
 
-function restartHeroTimer() {
-  clearInterval(state.heroTimer);
-  if (state.heroItems.length <= 1) return;
+    els.heroStats.hidden = false;
+    els.heroStatTotal.textContent = valid.length;
+    els.heroStatStores.textContent = stores.length;
+    els.heroStatStoresLabel.textContent = stores.length ? stores.join(" · ") : "lojas na vitrine";
 
-  state.heroTimer = setInterval(() => {
-    setHero(state.heroIndex + 1);
-  }, 7000);
+    if (maxDiscount > 0) {
+      els.heroStatMax.textContent = `-${maxDiscount}%`;
+      els.heroStatMax.closest(".impact-stat").hidden = false;
+      els.heroBigOff.textContent = `ATÉ -${maxDiscount}% HOJE 🔥`;
+      els.heroBigOff.hidden = false;
+    } else {
+      els.heroStatMax.closest(".impact-stat").hidden = true;
+      els.heroBigOff.hidden = true;
+    }
+  } else {
+    els.heroStats.hidden = true;
+    els.heroBigOff.hidden = true;
+  }
+
+  // Marquee com as categorias reais presentes na vitrine.
+  const categories = [...new Set(valid.map(product => safeText(product.category).trim()).filter(Boolean))];
+  if (categories.length) {
+    const items = categories.map(category => `<span>⚡ ${escapeHTML(category)}</span>`);
+    if (valid.some(product => Number(product.discount || 0) >= 60)) {
+      items.push(`<span>🏆 Super ofertas a partir de 60% OFF</span>`);
+    }
+    const track = items.join("");
+    els.heroMarqueeTrack.innerHTML = track + track;
+    els.heroMarquee.hidden = false;
+  } else {
+    els.heroMarquee.hidden = true;
+  }
 }
 
 /* =========================================================
@@ -490,6 +939,7 @@ function restartHeroTimer() {
 
 function clearAll() {
   state.category = "Todas";
+  state.nicheFilter = null;
   state.marketplace = "Todos";
   state.query = "";
   state.sort = "random";
@@ -499,9 +949,6 @@ function clearAll() {
   buildMarketplaceFilter();
   applyFilters();
 }
-
-$("#heroPrev").addEventListener("click", () => setHero(state.heroIndex - 1, true));
-$("#heroNext").addEventListener("click", () => setHero(state.heroIndex + 1, true));
 
 function handleSearchSubmit(event, input) {
   event.preventDefault();
@@ -544,6 +991,12 @@ els.marketplaceSelect.addEventListener("change", () => {
 });
 
 $("#clearFilters").addEventListener("click", clearAll);
+if (els.nicheChipClear) {
+  els.nicheChipClear.addEventListener("click", () => {
+    state.nicheFilter = null;
+    applyFilters();
+  });
+}
 $("#resetSearch").addEventListener("click", clearAll);
 
 els.menuButton.addEventListener("click", () => {
@@ -555,14 +1008,6 @@ els.mainNav.addEventListener("click", event => {
   if (event.target.matches("a")) {
     els.mainNav.classList.remove("open");
     els.menuButton.setAttribute("aria-expanded", "false");
-  }
-});
-
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    clearInterval(state.heroTimer);
-  } else {
-    restartHeroTimer();
   }
 });
 
@@ -584,6 +1029,7 @@ loadProducts()
     buildCategories();
     buildMarketplaceFilter();
     buildHero();
+    buildNicheBanner();
     applyFilters();
 
     // ========================================================
@@ -603,4 +1049,10 @@ loadProducts()
   })
   .catch(error => {
       console.error("Erro ao carregar os produtos:", error);
+      if (els.heroTop3) {
+        els.heroTop3.innerHTML = `<p class="impact-loading">Não foi possível carregar as ofertas agora. Tente recarregar a página.</p>`;
+      }
+      if (els.resultCount) {
+        els.resultCount.textContent = "Não foi possível carregar as ofertas.";
+      }
   });

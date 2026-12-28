@@ -3,13 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="VASY — ofertas selecionadas nos principais marketplaces.">
+  <meta name="theme-color" content="#0a120a">
+  <meta name="description" content="VASY: curadoria de ofertas com desconto real em Amazon, Magalu e Mercado Livre. Achados selecionados todos os dias, sem preço inflado — você compra direto na loja oficial.">
+  <link rel="canonical" href="https://vasy.com.br/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VASY">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="VASY | Achados que valem a pena">
+  <meta property="og:description" content="Curadoria de ofertas com desconto real, selecionadas todos os dias. Sem preço inflado: você compra direto na loja oficial.">
+  <meta property="og:url" content="https://vasy.com.br/">
+  <meta property="og:image" content="https://vasy.com.br/favicon.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VASY | Achados que valem a pena">
+  <meta name="twitter:description" content="Curadoria de ofertas com desconto real, selecionadas todos os dias. Sem preço inflado: você compra direto na loja oficial.">
+  <meta name="twitter:image" content="https://vasy.com.br/favicon.png">
   <title>VASY | Achados que valem a pena</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" type="image/png" href="./favicon.png">
@@ -70,73 +82,26 @@
 
   <main id="inicio">
 
-    <!-- HERO PRINCIPAL -->
-    <section class="hero-section">
-      <div class="container">
-        <article class="hero" aria-label="Ofertas em destaque">
-          <div class="hero-bg-accent hero-bg-accent-one" aria-hidden="true"></div>
-          <div class="hero-bg-accent hero-bg-accent-two" aria-hidden="true"></div>
-
-          <button class="hero-arrow hero-prev" id="heroPrev" type="button" aria-label="Oferta anterior">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"></path></svg>
-          </button>
-
-          <div class="hero-copy">
-            <span class="hero-kicker">
-              <span class="fire-icon">🔥</span> OFERTA DO DIA
-            </span>
-            <h1 id="heroTitle">Carregando oferta...</h1>
-            <p class="hero-copy-sub">O equilíbrio perfeito entre preço e oportunidade.</p>
-
-            <div class="hero-benefits" aria-label="Vantagens VASY">
-              <span><svg viewBox="0 0 24 24"><path d="M3 12h18"></path><path d="M12 3v18"></path></svg>Melhores ofertas</span>
-              <span><svg viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"></path></svg>Compra no marketplace</span>
-              <span><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4z"></path><path d="M8 7V5h8v2"></path></svg>Seleção VASY</span>
-            </div>
+    <!-- HERO PRINCIPAL — "Impacto direto" (top 3 descontos reais do produtos.json) -->
+    <section class="impact-hero" aria-label="Ofertas em destaque">
+      <div class="container impact-hero-grid">
+        <div class="impact-hero-copy">
+          <span class="impact-kicker">● Curadoria atualizada hoje</span>
+          <h1>Oferta boa de verdade, <em>sem preço inflado.</em></h1>
+          <p class="impact-sub">Selecionamos ofertas todos os dias e só entra o que tem desconto de verdade. Você clica, compra na loja oficial e pronto.</p>
+          <div><span class="impact-bigoff" id="heroBigOff" hidden></span></div>
+          <div class="impact-stats" id="heroStats" hidden>
+            <div class="impact-stat"><b id="heroStatTotal">–</b><span>ofertas na vitrine</span></div>
+            <div class="impact-stat"><b id="heroStatMax">–</b><span>maior desconto agora</span></div>
+            <div class="impact-stat"><b id="heroStatStores">–</b><span id="heroStatStoresLabel">lojas na vitrine</span></div>
           </div>
-
-          <div class="hero-product-panel">
-            <div class="hero-product-glow" aria-hidden="true"></div>
-            <div class="hero-image-stage">
-              <img id="heroImage" src="" alt="">
-            </div>
-          </div>
-
-          <div class="hero-offer-center">
-            <div class="hero-marketplaces" aria-label="Marketplaces parceiros">
-              <img src="assets/images/logos/logo_amazon.png" alt="Amazon">
-              <img src="assets/images/logos/logo_mercadolivre.png" alt="Mercado Livre">
-              <img src="assets/images/logos/logo_magalu.png" alt="Magalu">
-            </div>
-
-            <div class="hero-discount-block">
-              <span class="hero-discount-label">ATÉ</span>
-              <strong id="heroDiscount">-0%</strong>
-              <small class="hero-discount-sub">em marketplaces</small>
-            </div>
-
-            <div class="hero-pricing-group">
-              <p class="hero-old-price" id="heroOldPrice">DE R$ 0,00 POR</p>
-              <p class="hero-price" id="heroPrice">R$ 0,00</p>
-            </div>
-
-            <a class="hero-button" id="heroButton" href="#" target="_blank" rel="noopener sponsored">
-              Ver promoção
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </a>
-          </div>
-
-          <button class="hero-arrow hero-next" id="heroNext" type="button" aria-label="Próxima oferta">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"></path></svg>
-          </button>
-
-          <div class="hero-progress" aria-label="Navegação do carrossel">
-            <div class="hero-dots" id="heroDots"></div>
-            <span class="hero-progress-label"><span id="heroCurrent">1</span> / <span id="heroTotal">5</span></span>
-          </div>
-        </article>
+        </div>
+        <div class="impact-top3" id="heroTop3" aria-label="Os 3 maiores descontos de agora">
+          <p class="impact-loading">Carregando os maiores descontos…</p>
+        </div>
+      </div>
+      <div class="impact-marquee" id="heroMarquee" aria-hidden="true" hidden>
+        <div class="impact-marquee-track" id="heroMarqueeTrack"></div>
       </div>
     </section>
 
@@ -198,6 +163,11 @@
         </div>
       </div>
 
+      <div class="niche-filter-chip" id="nicheFilterChip" hidden>
+        <span id="nicheFilterChipLabel">Filtro</span>
+        <button type="button" id="nicheFilterChipClear" aria-label="Limpar filtro de nicho">×</button>
+      </div>
+
       <div class="products-grid" id="productsGrid"></div>
 
       <div class="empty-state" id="emptyState" hidden>
@@ -245,10 +215,6 @@
           <!-- Instagram -->
           <a href="https://www.instagram.com/vasy.ofertas/" aria-label="Instagram" class="social-icon" target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-          </a>
-          <!-- TikTok -->
-          <a href="#" aria-label="TikTok" class="social-icon" target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.28 6.28 0 005.4 15.6a6.28 6.28 0 0012.56-1.57v-6.9a8.16 8.16 0 004.63 1.44V5.12a4.78 4.78 0 01-2.99 1.57z"/></svg>
           </a>
           <!-- Facebook -->
           <a href="https://www.facebook.com/profile.php?id=61593748479132" aria-label="Facebook" class="social-icon" target="_blank" rel="noopener noreferrer">
