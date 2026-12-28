@@ -91,6 +91,118 @@ function isValidProduct(product) {
 }
 
 /* =========================================================
+   DEDUPLICAÇÃO SEMÂNTICA
+   A mesma oferta pode voltar com outro anúncio/título (ex.:
+   o mesmo medidor de pressão como "Equipamento para Medir
+   Pressão..." e "Digital Aferidor de Pressão...", mesma foto
+   e preço a centavos de diferença). productKey (URL/título
+   exatos) não pega isso, então comparamos também imagem,
+   título parecido e preço próximo — critério conservador,
+   para não esconder produtos genuinamente diferentes.
+========================================================= */
+
+const TITLE_STOPWORDS = new Set([
+  "de", "da", "do", "das", "dos", "para", "com", "sem", "e", "a", "o",
+  "as", "os", "em", "no", "na", "nos", "nas", "por", "ao", "aos", "um",
+  "uma", "uns", "umas", "que", "seu", "sua", "mais", "ideal", "novo", "nova"
+]);
+
+function normalizeTitleTokens(title) {
+  return new Set(
+    safeText(title)
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("pt-BR")
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(" ")
+      .filter(token => token.length > 2 && !TITLE_STOPWORDS.has(token))
+      .map(token => token.length > 4 && token.endsWith("s") ? token.slice(0, -1) : token)
+  );
+}
+
+function normalizeImageKey(imageUrl) {
+  const raw = safeText(imageUrl).trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    // Ignora query (tamanhos/assinaturas do CDN) e mantém host+caminho.
+    return `${url.hostname.toLocaleLowerCase("pt-BR")}${url.pathname.toLocaleLowerCase("pt-BR")}`;
+  } catch {
+    return raw.split("?")[0].toLocaleLowerCase("pt-BR");
+  }
+}
+
+function priceRelativeDiff(a, b) {
+  const pa = Number(a?.price || 0);
+  const pb = Number(b?.price || 0);
+  if (pa <= 0 || pb <= 0) return Infinity;
+  return Math.abs(pa - pb) / Math.max(pa, pb);
+}
+
+/* Mesmo produto? Regras (qualquer uma basta):
+   - mesma URL/título exatos (productKey);
+   - mesma imagem e preço até 20% de diferença (a guarda de
+     preço preserva variantes que reusam a foto);
+   - título muito parecido (>= 3 palavras significativas em
+     comum e >= 50% do título menor) e preço quase igual
+     (até 5% de diferença).
+   Por padrão só dentro da mesma loja: a mesma oferta em outra
+   loja é uma opção de compra distinta e continua na grade.
+   Nas seleções de destaque (hero, nicho, celular) usamos
+   crossStore=true, para não repetir o produto nem entre lojas. */
+function isSameProduct(a, b, { crossStore = false } = {}) {
+  if (!a || !b || !isValidProduct(a) || !isValidProduct(b)) return false;
+  if (productKey(a) === productKey(b)) return true;
+  if (!crossStore &&
+      getMarketplaceCanonicalName(a.marketplace) !== getMarketplaceCanonicalName(b.marketplace)) {
+    return false;
+  }
+
+  const imageA = normalizeImageKey(a.image_url);
+  const imageB = normalizeImageKey(b.image_url);
+  if (imageA && imageA === imageB && priceRelativeDiff(a, b) <= 0.20) {
+    return true;
+  }
+
+  if (priceRelativeDiff(a, b) <= 0.05) {
+    const tokensA = normalizeTitleTokens(a.title);
+    const tokensB = normalizeTitleTokens(b.title);
+    if (tokensA.size && tokensB.size) {
+      const shared = [...tokensA].filter(token => tokensB.has(token)).length;
+      const containment = shared / Math.min(tokensA.size, tokensB.size);
+      if (shared >= 3 && containment >= 0.5) return true;
+    }
+  }
+  return false;
+}
+
+function isSameAsAny(product, list, options) {
+  return list.some(other => isSameProduct(product, other, options));
+}
+
+/* Remove duplicatas semânticas mantendo a melhor oferta de
+   cada produto (maior desconto, depois score, depois menor
+   preço), na posição da primeira aparição. */
+function dedupeProducts(products, options) {
+  const kept = [];
+  for (const product of products) {
+    const index = kept.findIndex(other => isSameProduct(product, other, options));
+    if (index === -1) {
+      kept.push(product);
+      continue;
+    }
+    const current = kept[index];
+    const better =
+      Number(product.discount || 0) > Number(current.discount || 0) ||
+      (Number(product.discount || 0) === Number(current.discount || 0) &&
+        (Number(product.score || 0) > Number(current.score || 0) ||
+          (Number(product.score || 0) === Number(current.score || 0) &&
+            Number(product.price || Infinity) < Number(current.price || Infinity))));
+    if (better) kept[index] = product;
+  }
+  return kept;
+}
+
+/* =========================================================
    LEITURA DO JSON
 ========================================================= */
 
@@ -368,10 +480,9 @@ function isNicheBannerContext() {
 }
 
 function buildNicheBanner() {
-  const heroKeys = new Set(state.heroItems.map(productKey));
   const pool = state.products.filter(product =>
     isValidProduct(product) &&
-    !heroKeys.has(productKey(product)) &&
+    !isSameAsAny(product, state.heroItems, { crossStore: true }) &&
     Number(product.discount || 0) > 0 &&
     Number(product.price || 0) > 0 &&
     safeText(product.affiliate_url).trim() &&
@@ -380,19 +491,15 @@ function buildNicheBanner() {
   );
 
   const candidates = NICHES.map(niche => {
-    const seen = new Set();
-    const items = pool
-      .filter(product => niche.categorySet.has(normalizeCategoryName(product.category)))
-      .sort((a, b) =>
-        Number(b.discount || 0) - Number(a.discount || 0) ||
-        Number(b.score || 0) - Number(a.score || 0)
-      )
-      .filter(product => {
-        const key = productKey(product);
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+    const items = dedupeProducts(
+      pool
+        .filter(product => niche.categorySet.has(normalizeCategoryName(product.category)))
+        .sort((a, b) =>
+          Number(b.discount || 0) - Number(a.discount || 0) ||
+          Number(b.score || 0) - Number(a.score || 0)
+        ),
+      { crossStore: true }
+    );
     const top3 = items.slice(0, 3);
     const avgTop3 = top3.length
       ? top3.reduce((sum, product) => sum + Number(product.discount || 0), 0) / top3.length
@@ -531,11 +638,11 @@ function shortOfferTitle(title, maxLength = 54) {
 /* Ofertas da conversa do celular: as mais fortes da vitrine
    atual, fora do top 3 do hero e do banner de nicho. */
 function whatsappOfferItems() {
-  const excluded = new Set([
-    ...state.heroItems.map(productKey),
-    ...(state.nicheBanner ? state.nicheBanner.items.map(productKey) : [])
-  ]);
-  const seen = new Set();
+  const excluded = [
+    ...state.heroItems,
+    ...(state.nicheBanner ? state.nicheBanner.items : [])
+  ];
+  const seen = [];
   const candidates = state.products
     .filter(product =>
       isValidProduct(product) &&
@@ -549,9 +656,9 @@ function whatsappOfferItems() {
   const pick = allowExcluded => {
     const items = [];
     for (const product of candidates) {
-      const key = productKey(product);
-      if (seen.has(key) || (!allowExcluded && excluded.has(key))) continue;
-      seen.add(key);
+      if (isSameAsAny(product, seen, { crossStore: true }) ||
+          (!allowExcluded && isSameAsAny(product, excluded, { crossStore: true }))) continue;
+      seen.push(product);
       items.push(product);
       if (items.length === 3) break;
     }
@@ -712,10 +819,10 @@ function applyFilters() {
   const query = state.query.trim().toLocaleLowerCase("pt-BR");
   let list = state.products.filter(isValidProduct);
 
-  // As ofertas do hero (top 3) não se repetem na grade principal.
+  // As ofertas do hero (top 3) não se repetem na grade principal,
+  // nem como outro anúncio do mesmo produto.
   if (state.heroItems.length) {
-    const heroKeys = new Set(state.heroItems.map(productKey));
-    list = list.filter(product => !heroKeys.has(productKey(product)));
+    list = list.filter(product => !isSameAsAny(product, state.heroItems, { crossStore: true }));
   }
 
   if (state.nicheFilter) {
@@ -729,8 +836,7 @@ function applyFilters() {
   // Com o banner visível, os 3 produtos dele não repetem na grade.
   // Filtrando o nicho (banner oculto), eles voltam para a grade.
   if (state.nicheBanner && isNicheBannerContext()) {
-    const bannerKeys = new Set(state.nicheBanner.items.map(productKey));
-    list = list.filter(product => !bannerKeys.has(productKey(product)));
+    list = list.filter(product => !isSameAsAny(product, state.nicheBanner.items, { crossStore: true }));
   }
 
   if (state.marketplace !== "Todos") {
@@ -787,22 +893,27 @@ function renderGrid() {
   els.emptyState.hidden = true;
 
   // Quebras da sequência, só na vitrine sem filtro/busca e sem
-  // substituir nenhum produto da grade:
-  // 1) banner de nicho depois dos 8 primeiros cards;
-  // 2) convite do WhatsApp depois da 4ª faixa de cards do
-  //    desktop (16 cards);
-  // 3) faixa de confiança depois de mais 4 faixas (32 cards).
-  // Nas telas menores mantemos as mesmas contagens de cards,
-  // para preservar a ordem e o respiro entre as quebras.
-  // Limiares: com menos de 17 produtos na grade o convite não
-  // aparece e com menos de 33 a faixa de confiança também não
-  // (nada de bloco órfão no fim da grade).
+  // substituir nenhum produto da grade. Posições adaptativas
+  // ao tamanho real da grade, mantendo a ordem e um respiro
+  // mínimo entre quebras, sem bloco órfão no fim:
+  // 1) banner de nicho depois dos 8 primeiros cards
+  //    (grade com pelo menos 4; em grade curta, entra no fim);
+  // 2) convite do WhatsApp depois de 16 cards
+  //    (só com 17+ produtos, para sobrar card depois dele);
+  // 3) faixa de confiança depois de 24 cards com 25+ produtos;
+  //    em grade de 21 a 24, entra depois de 20 cards (respiro
+  //    menor após o WhatsApp, ainda com card depois dela);
+  //    com 20 ou menos ela não aparece, para não colar no
+  //    convite nem fechar a grade.
+  // Nas telas menores mantemos as mesmas contagens de cards.
   const showBanner = Boolean(state.nicheBanner) && isNicheBannerContext() && products.length >= 4;
   const bannerIndex = showBanner ? Math.min(8, products.length) : -1;
   const showWhatsappInvite = isNicheBannerContext() && products.length >= 17;
   const whatsappIndex = showWhatsappInvite ? 16 : -1;
-  const showTrustStrip = isNicheBannerContext() && products.length >= 33;
-  const trustIndex = showTrustStrip ? 32 : -1;
+  const trustIndex = !isNicheBannerContext() ? -1
+    : products.length >= 25 ? 24
+    : products.length >= 21 ? 20
+    : -1;
 
   products.forEach((product, index) => {
     if (index === bannerIndex) {
@@ -863,9 +974,9 @@ function heroCard(product) {
 function buildHero() {
   const valid = state.products.filter(isValidProduct);
 
-  // Top 3 maiores descontos reais, sem repetir o mesmo produto.
-  const seen = new Set();
-  const topDeals = [...valid]
+  // Top 3 maiores descontos reais, sem repetir o mesmo produto
+  // (nem como outro anúncio, nem em outra loja).
+  const topDeals = dedupeProducts([...valid]
     .filter(product =>
       Number(product.discount || 0) > 0 &&
       Number(product.price || 0) > 0 &&
@@ -876,13 +987,7 @@ function buildHero() {
     .sort((a, b) =>
       Number(b.discount || 0) - Number(a.discount || 0) ||
       Number(b.score || 0) - Number(a.score || 0)
-    )
-    .filter(product => {
-      const key = productKey(product);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
+    ), { crossStore: true })
     .slice(0, 3);
 
   state.heroItems = topDeals;
@@ -1019,11 +1124,15 @@ $("#year").textContent = new Date().getFullYear();
 loadProducts()
   .then(products => {
 
+    // Vitrine deduplicada na exibição: o mesmo produto anunciado
+    // duas vezes na mesma loja (outro título/foto igual) aparece
+    // uma vez só, valendo a melhor oferta. Em lojas diferentes,
+    // as duas opções continuam na grade.
     state.products = Array.isArray(products)
-      ? products.map(product => ({
+      ? dedupeProducts(products.map(product => ({
           ...product,
           _randomOrder: Math.random()
-        }))
+        })))
       : [];
 
     buildCategories();
