@@ -108,7 +108,7 @@ const TITLE_STOPWORDS = new Set([
 ]);
 
 function normalizeTitleTokens(title) {
-  return new Set(
+  const tokens = new Set(
     safeText(title)
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .toLocaleLowerCase("pt-BR")
@@ -117,6 +117,16 @@ function normalizeTitleTokens(title) {
       .filter(token => token.length > 2 && !TITLE_STOPWORDS.has(token))
       .map(token => token.length > 4 && token.endsWith("s") ? token.slice(0, -1) : token)
   );
+  // Mesmo medidor, substantivo generico diferente no anuncio:
+  // "Equipamento para Medir Pressao", "Aparelho de Pressao" e
+  // "Monitor de Pressao" (caso JZIKI, 28/12) viram o mesmo token.
+  if (tokens.has("pressao")) {
+    tokens.delete("equipamento");
+    tokens.delete("monitor");
+    tokens.delete("aparelho");
+    tokens.add("medidorpressao");
+  }
+  return tokens;
 }
 
 function normalizeImageKey(imageUrl) {
