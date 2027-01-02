@@ -5,12 +5,13 @@
     "max_active_offers": 3,
     "max_board_offers": 10,
     "auto_refill": true,
-    "updated_at": "2027-01-02T17:15:21.316419+00:00",
+    "updated_at": "2027-01-02T17:15:42.700726+00:00",
     "source": "painel Hero do robo VASY (products/hero_control.json)"
   },
   "hero_ids": [
     "magalu:cd8kkbfbhh",
-    "amazon:B0FJSDX5QT"
+    "amazon:B0FJSDX5QT",
+    "shopee:386577692.19897315156"
   ],
   "hero_offers": [
     {
@@ -50,6 +51,25 @@
       "id": "amazon:B0FJSDX5QT",
       "hero": true,
       "hero_rank": 2
+    },
+    {
+      "title": "Escova Modelagem Alisadora Secadora Cabelo Chapinha Cabo Rotativo",
+      "full_title": "Escova Modelagem Alisadora Secadora Cabelo Chapinha Cabo Rotativo",
+      "external_id": "386577692.19897315156",
+      "image_url": "https://cf.shopee.com.br/file/br-11134207-7r98o-mckw2ef5rxo298",
+      "category": "Beleza",
+      "category_key": "beleza",
+      "old_price": 203.96,
+      "price": 50.99,
+      "affiliate_url": "https://s.shopee.com.br/AAJzR8pyzJ",
+      "marketplace": "Shopee",
+      "marketplace_logo": "assets/images/logos/logo_shopee.png",
+      "discount": 75,
+      "score": 92,
+      "is_empty_card": false,
+      "id": "shopee:386577692.19897315156",
+      "hero": true,
+      "hero_rank": 3
     }
   ]
 }
