@@ -5,12 +5,11 @@
     "max_active_offers": 3,
     "max_board_offers": 10,
     "auto_refill": true,
-    "updated_at": "2027-01-02T17:01:49.576531+00:00",
+    "updated_at": "2027-01-02T17:02:22.011189+00:00",
     "source": "painel Hero do robo VASY (products/hero_control.json)"
   },
   "hero_ids": [
     "magalu:cd8kkbfbhh",
-    "magalu:hh55hbh4jf",
     "magalu:hh6kbf985c"
   ],
   "hero_offers": [
@@ -34,25 +33,6 @@
       "hero_rank": 1
     },
     {
-      "title": "Aliança de Casamento Banhada a Ouro 18K 4mm FemininaMasculina para Noivado - Alpha Grupo Empresarial",
-      "full_title": "Aliança de Casamento Banhada a Ouro 18K 4mm FemininaMasculina para Noivado - Alpha Grupo Empresarial",
-      "external_id": "hh55hbh4jf",
-      "image_url": "https://a-static.mlcdn.com.br/680x510/alianca-de-casamento-banhada-a-ouro-18k-4mm-femininamasculina-para-noivado-alpha-grupo-empresarial/omegashopp/bl-101-4mm-20/fbdb2df0093585537b80f2f7574ceea2.jpeg",
-      "category": "Moda e Vestuário",
-      "category_key": "moda",
-      "old_price": 77.99,
-      "price": 21.37,
-      "affiliate_url": "https://www.magazinevoce.com.br/magazinevasy/alianca-de-casamento-banhada-a-ouro-18k-4mm-femininamasculina-para-noivado-alpha-grupo-empresarial/p/hh55hbh4jf/md/alnc/",
-      "marketplace": "Magalu",
-      "marketplace_logo": "assets/images/logos/logo_magalu.png",
-      "discount": 73,
-      "score": 85,
-      "is_empty_card": false,
-      "id": "magalu:hh55hbh4jf",
-      "hero": true,
-      "hero_rank": 2
-    },
-    {
       "title": "Corretor de Postura Feminino para Cifose e Costas Curvadas Colete Alinhador de Coluna e Ombros…",
       "full_title": "Corretor de Postura Feminino para Cifose e Costas Curvadas Colete Alinhador de Coluna e Ombros - Corretor Postura Feminino Extra Grande XL Ajuste Frontal",
       "external_id": "hh6kbf985c",
@@ -69,7 +49,7 @@
       "is_empty_card": false,
       "id": "magalu:hh6kbf985c",
       "hero": true,
-      "hero_rank": 3
+      "hero_rank": 2
     }
   ]
 }
