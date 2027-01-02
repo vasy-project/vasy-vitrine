@@ -5,12 +5,13 @@
     "max_active_offers": 3,
     "max_board_offers": 10,
     "auto_refill": true,
-    "updated_at": "2027-01-02T17:08:54.161020+00:00",
+    "updated_at": "2027-01-02T17:09:14.253380+00:00",
     "source": "painel Hero do robo VASY (products/hero_control.json)"
   },
   "hero_ids": [
     "magalu:cd8kkbfbhh",
-    "shopee:406969593.22796753232"
+    "shopee:406969593.22796753232",
+    "amazon:B0FJSDX5QT"
   ],
   "hero_offers": [
     {
@@ -50,6 +51,25 @@
       "id": "shopee:406969593.22796753232",
       "hero": true,
       "hero_rank": 2
+    },
+    {
+      "title": "BlidShop Cadeira de Escritório Ergonômica Veneza, Tela Mesh Respirável, Suporte Lombar…",
+      "full_title": "BlidShop Cadeira de Escritório Ergonômica Veneza, Tela Mesh Respirável, Suporte Lombar, Reclinável, Altura Ajustável, Capacidade 120kg (Preta)",
+      "external_id": "B0FJSDX5QT",
+      "image_url": "https://m.media-amazon.com/images/I/714fD-54zbL.jpg",
+      "category": "Casa e Decoração",
+      "category_key": "casa",
+      "old_price": 1299.99,
+      "price": 415.06,
+      "affiliate_url": "https://www.amazon.com.br/BlidShop-Escrit%C3%B3rio-Ergon%C3%B4mica-Veneza-Respir%C3%A1vel/dp/B0FJSDX5QT?tag=vasy09-20",
+      "marketplace": "Amazon",
+      "marketplace_logo": "assets/images/logos/logo_amazon.png",
+      "discount": 68,
+      "score": 89,
+      "is_empty_card": false,
+      "id": "amazon:B0FJSDX5QT",
+      "hero": true,
+      "hero_rank": 3
     }
   ]
 }
