@@ -5,13 +5,11 @@
     "max_active_offers": 3,
     "max_board_offers": 10,
     "auto_refill": true,
-    "updated_at": "2027-01-02T17:06:51.163007+00:00",
+    "updated_at": "2027-01-02T17:07:27.579693+00:00",
     "source": "painel Hero do robo VASY (products/hero_control.json)"
   },
   "hero_ids": [
-    "magalu:cd8kkbfbhh",
-    "shopee:1807090414.23995373033",
-    "shopee:386577692.19897315156"
+    "magalu:cd8kkbfbhh"
   ],
   "hero_offers": [
     {
@@ -32,44 +30,6 @@
       "id": "magalu:cd8kkbfbhh",
       "hero": true,
       "hero_rank": 1
-    },
-    {
-      "title": "18 peças Acessórios para Robô Aspirador Xiaomi: Escova Lateral, Pano de Mop, Filtro, Saco de…",
-      "full_title": "18 peças Acessórios para Robô Aspirador Xiaomi: Escova Lateral, Pano de Mop, Filtro, Saco de Poeira Peças de Reposição",
-      "external_id": "1807090414.23995373033",
-      "image_url": "https://cf.shopee.com.br/file/br-11134207-820l4-mudawqon4zk34c",
-      "category": "Casa e Decoração",
-      "category_key": "casa",
-      "old_price": 521.7,
-      "price": 119.99,
-      "affiliate_url": "https://s.shopee.com.br/4fz2t45qop",
-      "marketplace": "Shopee",
-      "marketplace_logo": "assets/images/logos/logo_shopee.png",
-      "discount": 77,
-      "score": 96,
-      "is_empty_card": false,
-      "id": "shopee:1807090414.23995373033",
-      "hero": true,
-      "hero_rank": 2
-    },
-    {
-      "title": "Escova Modelagem Alisadora Secadora Cabelo Chapinha Cabo Rotativo",
-      "full_title": "Escova Modelagem Alisadora Secadora Cabelo Chapinha Cabo Rotativo",
-      "external_id": "386577692.19897315156",
-      "image_url": "https://cf.shopee.com.br/file/br-11134207-7r98o-mckw2ef5rxo298",
-      "category": "Beleza",
-      "category_key": "beleza",
-      "old_price": 203.96,
-      "price": 50.99,
-      "affiliate_url": "https://s.shopee.com.br/AAJzR8pyzJ",
-      "marketplace": "Shopee",
-      "marketplace_logo": "assets/images/logos/logo_shopee.png",
-      "discount": 75,
-      "score": 92,
-      "is_empty_card": false,
-      "id": "shopee:386577692.19897315156",
-      "hero": true,
-      "hero_rank": 3
     }
   ]
 }
