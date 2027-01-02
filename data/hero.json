@@ -5,12 +5,11 @@
     "max_active_offers": 3,
     "max_board_offers": 10,
     "auto_refill": true,
-    "updated_at": "2027-01-02T17:12:07.987888+00:00",
+    "updated_at": "2027-01-02T17:15:21.316419+00:00",
     "source": "painel Hero do robo VASY (products/hero_control.json)"
   },
   "hero_ids": [
     "magalu:cd8kkbfbhh",
-    "shopee:406969593.22796753232",
     "amazon:B0FJSDX5QT"
   ],
   "hero_offers": [
@@ -34,25 +33,6 @@
       "hero_rank": 1
     },
     {
-      "title": "Escova Modelagem Alisadora Secadora Cabelo Chapinha Alisador Elétrica Quente 3 Em1",
-      "full_title": "Escova Modelagem Alisadora Secadora Cabelo Chapinha Alisador Elétrica Quente 3 Em1",
-      "external_id": "406969593.22796753232",
-      "image_url": "https://cf.shopee.com.br/file/br-11134207-7r98o-ll0sy1gocsc2f8",
-      "category": "Beleza",
-      "category_key": "beleza",
-      "old_price": 199.92,
-      "price": 51.98,
-      "affiliate_url": "https://s.shopee.com.br/9fNiqDrt0I",
-      "marketplace": "Shopee",
-      "marketplace_logo": "assets/images/logos/logo_shopee.png",
-      "discount": 74,
-      "score": 90,
-      "is_empty_card": false,
-      "id": "shopee:406969593.22796753232",
-      "hero": true,
-      "hero_rank": 2
-    },
-    {
       "title": "BlidShop Cadeira de Escritório Ergonômica Veneza, Tela Mesh Respirável, Suporte Lombar…",
       "full_title": "BlidShop Cadeira de Escritório Ergonômica Veneza, Tela Mesh Respirável, Suporte Lombar, Reclinável, Altura Ajustável, Capacidade 120kg (Preta)",
       "external_id": "B0FJSDX5QT",
@@ -69,7 +49,7 @@
       "is_empty_card": false,
       "id": "amazon:B0FJSDX5QT",
       "hero": true,
-      "hero_rank": 3
+      "hero_rank": 2
     }
   ]
 }
