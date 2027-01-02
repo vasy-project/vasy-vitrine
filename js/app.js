@@ -259,6 +259,7 @@ function getMarketplaceCanonicalName(marketplace) {
   if (name.includes("mercado livre")) return "Mercado Livre";
   if (name.includes("amazon")) return "Amazon";
   if (name.includes("magalu") || name.includes("magazine luiza")) return "Magalu";
+  if (name.includes("shopee")) return "Shopee";
   return original || "Outro";
 }
 
@@ -267,6 +268,7 @@ function getMarketplaceLogo(marketplace) {
   if (canonical === "Mercado Livre") return "assets/images/logos/logo_mercadolivre.png";
   if (canonical === "Amazon") return "assets/images/logos/logo_amazon.png";
   if (canonical === "Magalu") return "assets/images/logos/logo_magalu.png";
+  if (canonical === "Shopee") return "assets/images/logos/logo_shopee.png";
   return "";
 }
 
@@ -275,6 +277,7 @@ function getMarketplaceButtonText(marketplace) {
   if (canonical === "Amazon") return "Ver na Amazon";
   if (canonical === "Mercado Livre") return "Ver no Mercado Livre";
   if (canonical === "Magalu") return "Ver no Magalu";
+  if (canonical === "Shopee") return "Ver na Shopee";
   return "Ver no marketplace";
 }
 
@@ -473,7 +476,7 @@ function productCard(product) {
   const isSuperDeal = discount >= 60;
 
   if (isSuperDeal) { article.classList.add("super-deal"); }
-  const marketplaceLogo = getMarketplaceLogo(product.marketplace);
+  const marketplaceLogo = safeText(product.marketplace_logo).trim() || getMarketplaceLogo(product.marketplace);
   const marketplaceName = getMarketplaceCanonicalName(product.marketplace);
   const buttonText = getMarketplaceButtonText(product.marketplace);
 
