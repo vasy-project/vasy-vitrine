@@ -5,12 +5,11 @@
     "max_active_offers": 3,
     "max_board_offers": 10,
     "auto_refill": true,
-    "updated_at": "2027-01-02T17:02:22.845444+00:00",
+    "updated_at": "2027-01-02T17:03:43.837987+00:00",
     "source": "painel Hero do robo VASY (products/hero_control.json)"
   },
   "hero_ids": [
-    "magalu:cd8kkbfbhh",
-    "magalu:hh6kbf985c"
+    "magalu:cd8kkbfbhh"
   ],
   "hero_offers": [
     {
@@ -31,25 +30,6 @@
       "id": "magalu:cd8kkbfbhh",
       "hero": true,
       "hero_rank": 1
-    },
-    {
-      "title": "Corretor de Postura Feminino para Cifose e Costas Curvadas Colete Alinhador de Coluna e Ombros…",
-      "full_title": "Corretor de Postura Feminino para Cifose e Costas Curvadas Colete Alinhador de Coluna e Ombros - Corretor Postura Feminino Extra Grande XL Ajuste Frontal",
-      "external_id": "hh6kbf985c",
-      "image_url": "https://a-static.mlcdn.com.br/680x510/corretor-de-postura-feminino-para-cifose-e-costas-curvadas-colete-alinhador-de-coluna-e-ombros-corretor-postura-feminino-extra-grande-xl-ajuste-frontal/importadoscuritiba/sutiacorret637/090cb257807d56bf7b4a5498ad7c334b.jpeg",
-      "category": "Saúde e Cuidados Pessoais",
-      "category_key": "saude_cuidados_pessoais",
-      "old_price": 119.99,
-      "price": 50.15,
-      "affiliate_url": "https://www.magazinevoce.com.br/magazinevasy/corretor-de-postura-feminino-para-cifose-e-costas-curvadas-colete-alinhador-de-coluna-e-ombros-corretor-postura-feminino-extra-grande-xl-ajuste-frontal/p/hh6kbf985c/cp/codp/",
-      "marketplace": "Magalu",
-      "marketplace_logo": "assets/images/logos/logo_magalu.png",
-      "discount": 58,
-      "score": 84,
-      "is_empty_card": false,
-      "id": "magalu:hh6kbf985c",
-      "hero": true,
-      "hero_rank": 2
     }
   ]
 }
