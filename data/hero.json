@@ -3,7 +3,7 @@
     "enabled": true,
     "max_offers": 10,
     "auto_refill": true,
-    "updated_at": "2027-01-02T12:13:53.553006+00:00",
+    "updated_at": "2027-01-02T12:49:01.513600+00:00",
     "source": "painel Hero do robo VASY (products/hero_control.json)"
   },
   "hero_ids": [
@@ -195,8 +195,8 @@
       "full_title": "Bravecto® 250mg Antipulgas e Carrapatos para Cães de 4,5 a 10kg – 1 Comprimido Mastigável",
       "external_id": "B07J4J9XKZ",
       "image_url": "https://m.media-amazon.com/images/I/51ngRrc8nmL.jpg",
-      "category": "Diversos",
-      "category_key": "demais",
+      "category": "Pet Shop",
+      "category_key": "pet_shop",
       "old_price": 238.5,
       "price": 128.25,
       "affiliate_url": "https://www.amazon.com.br/Bravecto-C%C3%A3es-10kg-250mg-para/dp/B07J4J9XKZ?tag=vasy09-20",
