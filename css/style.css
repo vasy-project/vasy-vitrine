@@ -3176,7 +3176,6 @@ img {
   color: #fff;
   text-decoration: none;
   transition: border-color .25s ease, box-shadow .25s ease;
-  animation: heroV3Float 6.5s ease-in-out infinite;
 }
 
 /* Reflexo diagonal do vidro */
@@ -3217,20 +3216,13 @@ img {
   flex-basis: 222px;
   min-height: 452px;
   transform: translateY(-14px);
-  animation-delay: -2.2s;
   z-index: 3;
 }
 
 .hero-v3-card-3 {
   transform: rotate(8deg) translateY(38px);
   margin-left: -4px;
-  animation-delay: -4.4s;
   z-index: 2;
-}
-
-@keyframes heroV3Float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -8px; }
 }
 
 .hero-v3-card:hover,
@@ -4119,8 +4111,7 @@ body{background:radial-gradient(circle at 50% -180px,#fff 0,#fbfaf6 420px,#f4f2e
 .product-card .card-marketplace-corner{border:0!important;box-shadow:none!important;background-image:none!important}
 .product-card .card-media::before,.product-card .card-media::after,
 .product-card .card-content::before,.product-card .card-content::after{display:none!important;content:none!important}
-.current-price,.niche-card-price{color:var(--graphite)}
-.current-price::first-letter{color:var(--gold-dark)}
+.current-price,.niche-card-price{color:var(--graphite-deep)}
 .market-button{border-color:var(--graphite-deep);background:linear-gradient(180deg,var(--graphite-soft),var(--graphite-deep));color:#fff}
 .market-button span{color:var(--gold-light)}
 .market-button:hover{background:linear-gradient(180deg,#e8cf7a,#c9a227);color:var(--graphite-deep)}
@@ -4226,5 +4217,57 @@ body{background:radial-gradient(circle at 50% -180px,#fff 0,#fbfaf6 420px,#f4f2e
     outline:3px solid rgba(201,162,39,.30);
     outline-offset:2px;
     border-color:var(--gold);
+  }
+}
+
+/* =========================================================
+   0102p — NEON INFERIOR DO HERO AINDA MAIS FINO
+   Pedido Marcel: afinar mais o brilho embaixo dos cards.
+   Linha concentrada, fina e forte, sem espalhar.
+   Preço grafite, cards estáticos e restante mantidos.
+========================================================= */
+.hero-v3-card{
+  animation:none;
+  box-shadow:
+    0 46px 78px rgba(0,0,0,.66),
+    inset 0 -1.5px 0 rgba(232,255,150,1),
+    0 5px 9px -6px rgba(216,255,106,1),
+    0 10px 18px -14px rgba(166,255,0,.95),
+    0 0 13px rgba(190,255,70,.42),
+    0 0 34px rgba(140,255,35,.18);
+}
+.hero-v3-card::after{
+  display:block;
+  left:7%;right:7%;bottom:-8px;height:11px;
+  background:radial-gradient(ellipse closest-side,rgba(246,255,205,1) 0%,rgba(224,255,125,1) 34%,rgba(166,255,0,.72) 58%,rgba(120,240,35,.16) 76%,transparent 88%);
+  filter:blur(3px);
+  opacity:.96;
+}
+.hero-v3-card:hover,.hero-v3-card:focus-visible{
+  box-shadow:
+    0 52px 88px rgba(0,0,0,.70),
+    inset 0 -1.5px 0 #f6ffcd,
+    0 6px 11px -6px rgba(232,255,150,1),
+    0 12px 20px -14px rgba(166,255,0,1),
+    0 0 18px rgba(190,255,70,.52),
+    0 0 44px rgba(145,255,35,.24);
+}
+@media (max-width:860px){
+  .hero-v3-card{
+    animation:none;
+    box-shadow:
+      0 28px 52px rgba(0,0,0,.58),
+      inset 0 -1.5px 0 rgba(232,255,150,1),
+      0 5px 8px -6px rgba(216,255,106,1),
+      0 9px 15px -13px rgba(166,255,0,.92),
+      0 0 12px rgba(175,255,55,.38),
+      0 0 30px rgba(140,255,35,.16);
+  }
+  .hero-v3-card::after{
+    display:block;
+    left:8%;right:8%;bottom:-7px;height:9px;
+    background:radial-gradient(ellipse closest-side,rgba(246,255,205,1) 0%,rgba(224,255,125,1) 36%,rgba(166,255,0,.66) 60%,rgba(120,240,35,.12) 78%,transparent 90%);
+    filter:blur(3px);
+    opacity:.96;
   }
 }
