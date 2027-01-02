@@ -5,12 +5,13 @@
     "max_active_offers": 3,
     "max_board_offers": 10,
     "auto_refill": true,
-    "updated_at": "2027-01-02T13:53:00.974424+00:00",
+    "updated_at": "2027-01-02T13:53:48.340242+00:00",
     "source": "painel Hero do robo VASY (products/hero_control.json)"
   },
   "hero_ids": [
     "magalu:jg60a50g41",
-    "magalu:ca13d9jeh5"
+    "magalu:ca13d9jeh5",
+    "magalu:hj9e9kbca2"
   ],
   "hero_offers": [
     {
@@ -50,6 +51,25 @@
       "id": "magalu:ca13d9jeh5",
       "hero": true,
       "hero_rank": 2
+    },
+    {
+      "title": "Prateleira Ferro Dupla Preta madeira 2 andares 40 cm altura - Shoppingnet",
+      "full_title": "Prateleira Ferro Dupla Preta madeira 2 andares 40 cm altura - Shoppingnet",
+      "external_id": "hj9e9kbca2",
+      "image_url": "https://a-static.mlcdn.com.br/680x510/prateleira-ferro-dupla-preta-madeira-2-andares-40-cm-altura-shoppingnet/nossasjoias/uai37/835e0bed5eb6a75c3f9e6d3e88d0a631.jpeg",
+      "category": "Casa e Decoração",
+      "category_key": "casa",
+      "old_price": 389.9,
+      "price": 168.87,
+      "affiliate_url": "https://www.magazinevoce.com.br/magazinevasy/prateleira-ferro-dupla-preta-madeira-2-andares-40-cm-altura-shoppingnet/p/hj9e9kbca2/de/prha/",
+      "marketplace": "Magalu",
+      "marketplace_logo": "assets/images/logos/logo_magalu.png",
+      "discount": 57,
+      "score": 83,
+      "is_empty_card": false,
+      "id": "magalu:hj9e9kbca2",
+      "hero": true,
+      "hero_rank": 3
     }
   ]
 }
