@@ -5,34 +5,14 @@
     "max_active_offers": 3,
     "max_board_offers": 10,
     "auto_refill": true,
-    "updated_at": "2027-01-02T13:51:14.692292+00:00",
+    "updated_at": "2027-01-02T13:53:00.974424+00:00",
     "source": "painel Hero do robo VASY (products/hero_control.json)"
   },
   "hero_ids": [
-    "magalu:eh8aj44g42",
     "magalu:jg60a50g41",
     "magalu:ca13d9jeh5"
   ],
   "hero_offers": [
-    {
-      "title": "Espelho Orgânico Pinterest 110x50cm Grande Modelo Flame Retrô Decorativo Sala Quarto Banheiro…",
-      "full_title": "Espelho Orgânico Pinterest 110x50cm Grande Modelo Flame Retrô Decorativo Sala Quarto Banheiro Adnet - Cubas e Gabinetes",
-      "external_id": "eh8aj44g42",
-      "image_url": "https://a-static.mlcdn.com.br/680x510/espelho-organico-pinterest-110x50cm-grande-modelo-flame-retro-decorativo-sala-quarto-banheiro-adnet-cubas-e-gabinetes/cubasegabinetescombr/413624/a2f18e65784802854fa2ac5c05b76281.jpeg",
-      "category": "Casa e Decoração",
-      "category_key": "casa",
-      "old_price": 299.99,
-      "price": 114.74,
-      "affiliate_url": "https://www.magazinevoce.com.br/magazinevasy/espelho-organico-pinterest-110x50cm-grande-modelo-flame-retro-decorativo-sala-quarto-banheiro-adnet-cubas-e-gabinetes/p/eh8aj44g42/de/elde/",
-      "marketplace": "Magalu",
-      "marketplace_logo": "assets/images/logos/logo_magalu.png",
-      "discount": 62,
-      "score": 87,
-      "is_empty_card": false,
-      "id": "magalu:eh8aj44g42",
-      "hero": true,
-      "hero_rank": 1
-    },
     {
       "title": "Tornozeleira Ortopédica Elástica Penalty III - Bilateral Tam. M",
       "full_title": "Tornozeleira Ortopédica Elástica Penalty III - Bilateral Tam. M",
@@ -50,7 +30,7 @@
       "is_empty_card": false,
       "id": "magalu:jg60a50g41",
       "hero": true,
-      "hero_rank": 2
+      "hero_rank": 1
     },
     {
       "title": "Aliança Casamento Banhada a Ouro 18k Casal 2mm Luxo Compromisso - Alpha Grupo Empresarial",
@@ -69,7 +49,7 @@
       "is_empty_card": false,
       "id": "magalu:ca13d9jeh5",
       "hero": true,
-      "hero_rank": 3
+      "hero_rank": 2
     }
   ]
 }
