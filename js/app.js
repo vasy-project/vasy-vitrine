@@ -2,6 +2,7 @@ const state = {
   products: [],
   filtered: [],
   heroItems: [],
+  heroExport: [],
   nicheBanner: null,
   nicheFilter: null,
   category: "Todas",
@@ -16,6 +17,7 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const els = {
   grid: $("#productsGrid"),
   categoryChips: $("#categoryChips"),
+  categorySelect: $("#categorySelect"),
   resultCount: $("#resultCount"),
   nicheChip: $("#nicheFilterChip"),
   nicheChipLabel: $("#nicheFilterChipLabel"),
@@ -23,12 +25,6 @@ const els = {
   emptyState: $("#emptyState"),
   
   heroTop3: $("#heroTop3"),
-  heroBigOff: $("#heroBigOff"),
-  heroStats: $("#heroStats"),
-  heroStatTotal: $("#heroStatTotal"),
-  heroStatMax: $("#heroStatMax"),
-  heroStatStores: $("#heroStatStores"),
-  heroStatStoresLabel: $("#heroStatStoresLabel"),
   heroMarquee: $("#heroMarquee"),
   heroMarqueeTrack: $("#heroMarqueeTrack"),
 
@@ -230,6 +226,24 @@ function loadProducts() {
     });
 }
 
+/* O produtos.json atual é uma lista de produtos. Se a exportação
+   passar a vir como objeto ({ produtos: [...], hero: [...] } e
+   variações de nome), normalizamos aqui: a grade usa a lista e
+   o hero usa a lista de destaques exportada, quando existir. */
+function normalizeProductsPayload(payload) {
+  if (Array.isArray(payload)) return { products: payload, hero: [] };
+  if (payload && typeof payload === "object") {
+    const products = payload.produtos || payload.products || payload.ofertas || payload.items || [];
+    const hero = payload.hero || payload.hero_items || payload.heroItems ||
+      payload.destaques_hero || payload.ofertas_hero || payload.destaques || [];
+    return {
+      products: Array.isArray(products) ? products : [],
+      hero: Array.isArray(hero) ? hero : []
+    };
+  }
+  return { products: [], hero: [] };
+}
+
 /* =========================================================
    MARKETPLACES
 ========================================================= */
@@ -296,50 +310,129 @@ function buildMarketplaceFilter() {
 
 function getCategoryIcon(category) {
   const name = safeText(category).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  
+
   const icons = {
-    phone: `<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect><path d="M10 5h4"></path><path d="M11 18.5h2"></path></svg>`,
-    computer: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.8"></rect><path d="M8 20h8"></path><path d="M10 16v4"></path><path d="M14 16v4"></path></svg>`,
-    home: `<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10.5V20h13v-9.5"></path><path d="M9 20v-6h6v6"></path></svg>`,
-    beauty: `<svg viewBox="0 0 24 24"><path d="M9 7h6"></path><path d="M10 3h4v4h-4z"></path><rect x="7" y="7" width="10" height="14" rx="2"></rect></svg>`,
-    appliance: `<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"></rect><circle cx="12" cy="12" r="4"></circle><path d="M9 6h.01M12 6h.01"></path></svg>`,
-    audio: `<svg viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v2"></path><path d="M4 13v5h4v-7H6"></path><path d="M20 13v5h-4v-7h2"></path></svg>`,
-    sport: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="m8.5 5.7 2.2 2.8-1 3.1-3.5.5"></path><path d="m15.5 18.3-2.2-2.8 1-3.1 3.5-.5"></path></svg>`,
-    game: `<svg viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.2 6.2l-1.3 3.1a2 2 0 0 1-3 .8L14.5 16h-5l-1.9 2.1a2 2 0 0 1-3-.8l-1.3-3.1A4.5 4.5 0 0 1 7.5 8Z"></path><path d="M7 11v4M5 13h4"></path><circle cx="16.5" cy="11.8" r=".7"></circle><circle cx="18.5" cy="14" r=".7"></circle></svg>`,
-    tool: `<svg viewBox="0 0 24 24"><path d="m14 5 5-2-2 5-3 1-5 5"></path><path d="m8 13-5 5 3 3 5-5"></path></svg>`,
-    pet: `<svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2"></circle><circle cx="17" cy="7" r="2"></circle><circle cx="5" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle><path d="M8.5 19c1.3 1 5.7 1 7 0 1.5-1.2 1.4-4-.2-5.2-1.8-1.4-4.8-1.4-6.6 0C7.1 15 7 17.8 8.5 19Z"></path></svg>`,
-    grid: `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>`
+    all: `<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4Z"></path><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"></path></svg>`,
+    phone: `<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect><path d="M10.5 5h3"></path><path d="M11 18.5h2"></path></svg>`,
+    computer: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.8"></rect><path d="M9 20h6"></path><path d="M12 16v4"></path></svg>`,
+    tv: `<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="13" rx="2"></rect><path d="m8 2.5 4 2.5 4-2.5"></path><path d="M9 21h6"></path></svg>`,
+    home: `<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10.5V20h13v-9.5"></path><path d="M9.5 20v-5.5h5V20"></path></svg>`,
+    beauty: `<svg viewBox="0 0 24 24"><path d="M10 3.5c1.2 1 2.8 1 4 0v4h-4Z"></path><rect x="8.5" y="7.5" width="7" height="3.5"></rect><path d="M7.5 11h9v9a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 7.5 20Z"></path></svg>`,
+    health: `<svg viewBox="0 0 24 24"><path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8 3.8c0 5.7-8 10.7-8 10.7Z"></path><path d="M12 8.5v5M9.5 11h5"></path></svg>`,
+    kitchen: `<svg viewBox="0 0 24 24"><path d="M5 10h14l-1.2 9a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z"></path><path d="M3.5 10h17"></path><path d="M9 6.5c0-1.5 1.5-1.5 1.5-3M13.5 6.5c0-1.5 1.5-1.5 1.5-3"></path></svg>`,
+    appliance: `<svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"></rect><path d="M6 9.5h12"></path><path d="M9 5.5v1.5M9 12.5v3"></path></svg>`,
+    audio: `<svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"></path><rect x="3" y="13.5" width="4.5" height="7" rx="2"></rect><rect x="16.5" y="13.5" width="4.5" height="7" rx="2"></rect></svg>`,
+    sport: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5v17M3.5 12h17M6 6c2.5 2 2.5 10 0 12M18 6c-2.5 2-2.5 10 0 12"></path></svg>`,
+    game: `<svg viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.2 6.2l-1.3 3.1a2 2 0 0 1-3 .8L14.5 16h-5l-1.9 2.1a2 2 0 0 1-3-.8l-1.3-3.1A4.5 4.5 0 0 1 7.5 8Z"></path><path d="M7.5 11v4M5.5 13h4"></path><circle cx="16.3" cy="11.8" r=".8"></circle><circle cx="18.3" cy="14" r=".8"></circle></svg>`,
+    toy: `<svg viewBox="0 0 24 24"><path d="M9 4a2.5 2.5 0 1 1 5 0h4v5a2.5 2.5 0 1 0 0 5v6H9a2.5 2.5 0 1 1 0-5H4V9h5Z"></path></svg>`,
+    tool: `<svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5.3-3.8l-2.9 2.9 1 2.4 2.4 1a4 4 0 0 1-5.3 3.5L7 20.5a2.1 2.1 0 0 1-3-3l8-8Z"></path></svg>`,
+    pet: `<svg viewBox="0 0 24 24"><circle cx="6.5" cy="8" r="2"></circle><circle cx="12" cy="5.5" r="2"></circle><circle cx="17.5" cy="8" r="2"></circle><path d="M8 20c1.2 1 6.8 1 8 0 1.6-1.3 1.3-4.4-.6-5.7-1.9-1.3-4.9-1.3-6.8 0C6.7 15.6 6.4 18.7 8 20Z"></path></svg>`,
+    fashion: `<svg viewBox="0 0 24 24"><path d="M8.5 4 3.5 7.5l2 3L8 9v11h8V9l2.5 1.5 2-3L15.5 4a3.5 3.5 0 0 1-7 0Z"></path></svg>`,
+    baby: `<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"></circle><path d="M12 6.5c-.2-2.2 1.8-3.2 3.2-2.2"></path><circle cx="9.6" cy="12.8" r=".7" fill="currentColor" stroke="none"></circle><circle cx="14.4" cy="12.8" r=".7" fill="currentColor" stroke="none"></circle><path d="M9.6 16.2c1.4 1.1 3.4 1.1 4.8 0"></path></svg>`,
+    book: `<svg viewBox="0 0 24 24"><path d="M5 3.5h13a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H5Z"></path><path d="M5 3.5v17M9 8h6M9 11.5h6"></path></svg>`,
+    food: `<svg viewBox="0 0 24 24"><path d="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11"></path><path d="M17.5 3c-1.8 1.6-2.5 4-2.5 6.5 0 2 1 3 2.5 3V21"></path></svg>`,
+    car: `<svg viewBox="0 0 24 24"><path d="M4 16 5.8 9.5A2 2 0 0 1 7.7 8h8.6a2 2 0 0 1 1.9 1.5L20 16"></path><path d="M3 16h18v4h-2.5M3 20h2.5"></path><circle cx="7.5" cy="17.5" r="1.6"></circle><circle cx="16.5" cy="17.5" r="1.6"></circle></svg>`,
+    stationery: `<svg viewBox="0 0 24 24"><path d="m14.5 4.5 5 5L8 21H3v-5Z"></path><path d="m12.5 6.5 5 5"></path></svg>`,
+    tag: `<svg viewBox="0 0 24 24"><path d="M3.5 12.5v-9h9L21 12l-8.5 8.5Z"></path><circle cx="8" cy="8" r="1.6"></circle></svg>`
   };
 
+  if (name === "todas" || name === "todos") return icons.all;
   if (name.includes("celular") || name.includes("telefone") || name.includes("comunicacao")) return icons.phone;
+  if (name.includes("videogame") || name.includes("game")) return icons.game;
+  if (name.includes("brinquedo")) return icons.toy;
   if (name.includes("computador") || name.includes("informatica") || name === "pc" || name.includes("notebook")) return icons.computer;
+  if (name.includes("portatei")) return icons.phone;
+  if (name.includes("eletronico") || name.includes("tv") || name.includes("dispositivo")) return icons.tv;
+  if (name.includes("cozinha")) return icons.kitchen;
+  if (name.includes("eletrodomest")) return icons.appliance;
   if (name.includes("casa") || name.includes("decoracao") || name.includes("moveis")) return icons.home;
-  if (name.includes("beleza") || name.includes("saude") || name.includes("cuidado") || name.includes("perfume")) return icons.beauty;
-  if (name.includes("eletrodomest") || name.includes("cozinha")) return icons.appliance;
+  if (name.includes("saude") || name.includes("cuidado")) return icons.health;
+  if (name.includes("beleza") || name.includes("perfume")) return icons.beauty;
   if (name.includes("audio") || name.includes("fone")) return icons.audio;
-  if (name.includes("esporte")) return icons.sport;
-  if (name.includes("game") || name.includes("brinquedo") || name.includes("jogo")) return icons.game;
-  if (name.includes("ferramenta") || name.includes("construcao") || name.includes("automot")) return icons.tool;
+  if (name.includes("esporte") || name.includes("aventura")) return icons.sport;
+  if (name.includes("ferramenta") || name.includes("construcao")) return icons.tool;
+  if (name.includes("automot")) return icons.car;
   if (name.includes("pet")) return icons.pet;
+  if (name.includes("moda") || name.includes("vestuario") || name.includes("calcado")) return icons.fashion;
+  if (name.includes("bebe")) return icons.baby;
+  if (name.includes("livro")) return icons.book;
+  if (name.includes("alimento") || name.includes("bebida")) return icons.food;
+  if (name.includes("papelaria") || name.includes("escritorio")) return icons.stationery;
+  if (name.includes("jogo")) return icons.game;
 
-  return icons.grid;
+  return icons.tag;
+}
+
+function getCategoryColors(category, index) {
+  const name = safeText(category).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const palettes = {
+    todas: ["#d8ff7a", "#8ee000", "#61b800"],
+    casa: ["#ffb347", "#ff7a18", "#e85d04"],
+    cozinha: ["#ff8fab", "#f43f5e", "#be123c"],
+    moda: ["#e879f9", "#a855f7", "#7e22ce"],
+    esporte: ["#38bdf8", "#0284c7", "#075985"],
+    beleza: ["#fda4af", "#ec4899", "#be185d"],
+    saude: ["#5eead4", "#14b8a6", "#0f766e"],
+    eletronico: ["#93c5fd", "#3b82f6", "#1d4ed8"],
+    computador: ["#a5b4fc", "#6366f1", "#4338ca"],
+    celular: ["#67e8f9", "#06b6d4", "#0e7490"],
+    ferramenta: ["#fde047", "#eab308", "#a16207"],
+    automotivo: ["#fca5a5", "#ef4444", "#991b1b"],
+    pet: ["#fdba74", "#f97316", "#c2410c"],
+    bebe: ["#f9a8d4", "#db2777", "#9d174d"],
+    livro: ["#c4b5fd", "#8b5cf6", "#5b21b6"],
+    alimento: ["#fcd34d", "#f59e0b", "#b45309"],
+    papelaria: ["#f0abfc", "#d946ef", "#86198f"],
+    brinquedo: ["#fda4af", "#fb7185", "#e11d48"],
+    game: ["#a78bfa", "#7c3aed", "#4c1d95"],
+    eletro: ["#7dd3fc", "#0ea5e9", "#0369a1"],
+    audio: ["#fca5a5", "#dc2626", "#7f1d1d"]
+  };
+  for (const [key, colors] of Object.entries(palettes)) {
+    if (name.includes(key)) return colors;
+  }
+  const fallback = [
+    ["#93c5fd", "#2563eb", "#1e40af"], ["#f0abfc", "#c026d3", "#86198f"],
+    ["#fdba74", "#ea580c", "#9a3412"], ["#5eead4", "#0d9488", "#115e59"],
+    ["#fda4af", "#e11d48", "#881337"], ["#fde68a", "#d97706", "#92400e"]
+  ];
+  return fallback[index % fallback.length];
 }
 
 function buildCategories() {
-  const categories = [
-    "Todas",
-    ...new Set(state.products.filter(isValidProduct).map(product => product.category).filter(Boolean))
-  ];
+  const valid = state.products.filter(isValidProduct);
+  const counts = new Map();
+  valid.forEach(product => {
+    if (product.category) counts.set(product.category, (counts.get(product.category) || 0) + 1);
+  });
+  const categories = ["Todas", ...counts.keys()];
 
   els.categoryChips.innerHTML = "";
 
-  categories.forEach(category => {
+  if (els.categorySelect) {
+    els.categorySelect.innerHTML = categories.map(category => {
+      const total = category === "Todas" ? valid.length : counts.get(category) || 0;
+      const label = `${category} (${total} ${total === 1 ? "oferta" : "ofertas"})`;
+      return `<option value="${escapeAttribute(category)}">${escapeHTML(label)}</option>`;
+    }).join("");
+    els.categorySelect.value = state.nicheFilter ? "Todas" : state.category;
+  }
+
+  categories.forEach((category, categoryIndex) => {
+    const total = category === "Todas" ? valid.length : counts.get(category) || 0;
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "category-item" + (category === state.category ? " active" : "");
+    button.className = "category-item" + (category === state.category && !state.nicheFilter ? " active" : "");
+    button.setAttribute("aria-pressed", String(category === state.category && !state.nicheFilter));
+    button.setAttribute("aria-label", `${category}: ${total} ${total === 1 ? "oferta" : "ofertas"}`);
+    const [catLight, catMain, catDark] = getCategoryColors(category, categoryIndex);
+    button.style.setProperty("--cat-light", catLight);
+    button.style.setProperty("--cat-main", catMain);
+    button.style.setProperty("--cat-dark", catDark);
     button.innerHTML = `
       <span class="category-icon">${getCategoryIcon(category)}</span>
       <span class="category-name">${escapeHTML(category)}</span>
+      <span class="category-count">${total} ${total === 1 ? "oferta" : "ofertas"}</span>
     `;
     button.addEventListener("click", () => {
       state.category = category;
@@ -950,89 +1043,142 @@ function renderGrid() {
 }
 
 /* =========================================================
-   HERO "IMPACTO DIRETO" — TOP 3 DESCONTOS REAIS
-   Alimentado pelo mesmo data/produtos.json da grade.
+   HERO V3 — 3 CARDS DE VIDRO EM ARCO
+   Ofertas hero ativas exportadas no data/produtos.json quando o
+   campo existir; senão, as melhores ofertas atuais da vitrine.
    Estatísticas calculadas dos dados; sem dado, o bloco some.
 ========================================================= */
 
-function heroCard(product) {
-  const discount = Number(product.discount || 0);
+function heroCard(product, position, isTopDiscount) {
+  const discount = Math.round(Number(product.discount || 0));
   const oldPrice = Number(product.old_price || 0);
   const price = Number(product.price || 0);
-  const isSuperDeal = discount >= 60;
   const marketplaceName = getMarketplaceCanonicalName(product.marketplace);
+  /* Selo pequeno e verdadeiro: maior desconto do trio, preço
+     antigo comprovado no anúncio ou oferta verificada. Nada de
+     frete, avaliação ou "mais vendido" inventados. */
+  const seal = isTopDiscount
+    ? "🔥 Mais desconto"
+    : oldPrice > price
+      ? "✓ Comprovado"
+      : "✓ Oferta verificada";
 
   const card = document.createElement("a");
-  card.className = "impact-card" + (isSuperDeal ? " super-deal" : "");
+  card.className = `hero-v3-card hero-v3-card-${position}`;
   card.href = product.affiliate_url;
   card.target = "_blank";
   card.rel = "noopener sponsored";
   card.innerHTML = `
-    ${isSuperDeal ? `<span class="super-deal-label">OFERTA IMPERDÍVEL</span>` : ""}
-    <img class="impact-card-img" src="${escapeAttribute(product.image_url)}" alt="${escapeAttribute(product.title)}" loading="lazy">
-    <div class="impact-card-body">
-      <div class="impact-card-top">
-        <span class="impact-off">-${discount}%</span>
-        ${oldPrice > price ? `<span class="impact-old">De <s>${formatBRL(oldPrice)}</s></span>` : ""}
-      </div>
-      <h3>${escapeHTML(cleanTitle(product.title, 90))}</h3>
-      <strong class="impact-price">${formatBRL(price)}</strong>
-      <span class="impact-meta">${escapeHTML(marketplaceName)}${product.category ? ` · ${escapeHTML(product.category)}` : ""}</span>
-    </div>
+    <span class="hero-v3-card-media">
+      <img src="${escapeAttribute(product.image_url)}" alt="${escapeAttribute(product.title)}" loading="lazy">
+    </span>
+    ${discount > 0 ? `<span class="hero-v3-off">-${discount}%</span>` : ""}
+    <span class="hero-v3-card-body">
+      ${product.category ? `<span class="hero-v3-card-cat">${escapeHTML(product.category)}</span>` : ""}
+      <span class="hero-v3-card-title">${escapeHTML(cleanTitle(product.title, 90))}</span>
+      <span class="hero-v3-meta">${escapeHTML(marketplaceName)}</span>
+      ${oldPrice > price ? `<span class="hero-v3-old"><s>${formatBRL(oldPrice)}</s></span>` : ""}
+      <span class="hero-v3-price-row">
+        <strong class="hero-v3-price">${formatBRL(price)}</strong>
+        <span class="hero-v3-plus" aria-hidden="true"></span>
+      </span>
+      <span class="hero-v3-seal">${seal}</span>
+    </span>
   `;
   return card;
 }
 
+/* Marcação de hero exportada junto do produto, quando existir.
+   Aceita os nomes prováveis do campo e valores booleanos/texto;
+   "hero_ativo: false" (ou inativo) tira a oferta do hero. */
+const HERO_FLAG_FIELDS = [
+  "hero_ativo", "hero_active", "is_hero", "hero", "destaque_hero",
+  "hero_destaque", "em_destaque_hero", "hero_featured", "featured_hero"
+];
+
+function heroFlagValue(product) {
+  for (const field of HERO_FLAG_FIELDS) {
+    if (product && Object.prototype.hasOwnProperty.call(product, field)) {
+      let value = product[field];
+      if (value && typeof value === "object") {
+        value = value.ativo ?? value.active ?? value.enabled ?? true;
+      }
+      if (value === true || value === 1) return true;
+      if (typeof value === "string" && ["true", "1", "sim", "ativo", "active"].includes(value.trim().toLowerCase())) return true;
+      return false;
+    }
+  }
+  return null;
+}
+
+function heroOrderValue(product) {
+  const raw = product?.hero_rank ?? product?.hero_ordem ?? product?.hero_order ?? product?.hero_position ?? product?.hero_posicao;
+  const number = Number(raw);
+  return Number.isFinite(number) ? number : Infinity;
+}
+
 function buildHero() {
   const valid = state.products.filter(isValidProduct);
+  const usable = product =>
+    Number(product.discount || 0) > 0 &&
+    Number(product.discount || 0) <= 85 &&
+    Number(product.price || 0) > 0 &&
+    safeText(product.affiliate_url).trim() &&
+    safeText(product.image_url).trim() &&
+    safeText(product.title).trim();
+  const byDiscount = (a, b) =>
+    Number(b.discount || 0) - Number(a.discount || 0) ||
+    Number(b.score || 0) - Number(a.score || 0);
 
-  // Top 3 maiores descontos reais, sem repetir o mesmo produto
-  // (nem como outro anúncio, nem em outra loja).
-  const topDeals = dedupeProducts([...valid]
-    .filter(product =>
-      Number(product.discount || 0) > 0 &&
-      Number(product.price || 0) > 0 &&
-      safeText(product.affiliate_url).trim() &&
-      safeText(product.image_url).trim() &&
-      safeText(product.title).trim()
-    )
-    .sort((a, b) =>
-      Number(b.discount || 0) - Number(a.discount || 0) ||
-      Number(b.score || 0) - Number(a.score || 0)
-    ), { crossStore: true })
-    .slice(0, 3);
-
+  /* 1) Ofertas hero ativas exportadas: lista própria no JSON ou
+        campo de marcação no produto. 2) Fallback: melhores
+        ofertas atuais da vitrine. Sem repetir o mesmo produto. */
+  let heroItems = [];
+  if (state.heroExport.length) {
+    // A lista exportada pode trazer o produto inteiro ou só uma
+    // referência (URL/título/id): resolvemos contra a vitrine.
+    const resolved = state.heroExport.map(entry => {
+      if (entry && typeof entry === "object" && usable(entry)) return entry;
+      const ref = typeof entry === "string" ? entry
+        : safeText(entry?.affiliate_url || entry?.url || entry?.title || entry?.id).trim();
+      return valid.find(product =>
+        safeText(product.affiliate_url).trim() === ref ||
+        safeText(product.title).trim() === ref ||
+        safeText(product.id).trim() === ref
+      ) || entry;
+    });
+    heroItems = dedupeProducts(
+      resolved.filter(product => product && isValidProduct(product) && usable(product) && heroFlagValue(product) !== false),
+      { crossStore: true }
+    );
+  }
+  if (heroItems.length < 3) {
+    const flagged = valid
+      .filter(product => usable(product) && heroFlagValue(product) === true)
+      .sort((a, b) => heroOrderValue(a) - heroOrderValue(b) || byDiscount(a, b));
+    heroItems = dedupeProducts([...heroItems, ...flagged], { crossStore: true });
+  }
+  if (heroItems.length < 3) {
+    const fallback = dedupeProducts(
+      [...valid].filter(product => usable(product) && heroFlagValue(product) !== false).sort(byDiscount),
+      { crossStore: true }
+    );
+    heroItems = dedupeProducts([...heroItems, ...fallback], { crossStore: true });
+  }
+  const topDeals = heroItems.slice(0, 3);
   state.heroItems = topDeals;
 
   els.heroTop3.innerHTML = "";
   if (topDeals.length) {
-    topDeals.forEach(product => els.heroTop3.appendChild(heroCard(product)));
+    const topDiscount = Math.max(...topDeals.map(product => Number(product.discount || 0)));
+    const topIndex = topDeals.findIndex(product => Number(product.discount || 0) === topDiscount);
+    topDeals.forEach((product, index) =>
+      els.heroTop3.appendChild(
+        heroCard(product, index + 1, index === topIndex && topDiscount > 0)
+      )
+    );
   } else {
-    els.heroTop3.innerHTML = `<p class="impact-loading">Nenhuma oferta em destaque no momento.</p>`;
-  }
-
-  // Estatísticas reais da vitrine atual.
-  if (valid.length) {
-    const maxDiscount = Math.max(...valid.map(product => Number(product.discount || 0)));
-    const stores = [...new Set(valid.map(product => getMarketplaceCanonicalName(product.marketplace)).filter(Boolean))];
-
-    els.heroStats.hidden = false;
-    els.heroStatTotal.textContent = valid.length;
-    els.heroStatStores.textContent = stores.length;
-    els.heroStatStoresLabel.textContent = stores.length ? stores.join(" · ") : "lojas na vitrine";
-
-    if (maxDiscount > 0) {
-      els.heroStatMax.textContent = `-${maxDiscount}%`;
-      els.heroStatMax.closest(".impact-stat").hidden = false;
-      els.heroBigOff.textContent = `ATÉ -${maxDiscount}% HOJE 🔥`;
-      els.heroBigOff.hidden = false;
-    } else {
-      els.heroStatMax.closest(".impact-stat").hidden = true;
-      els.heroBigOff.hidden = true;
-    }
-  } else {
-    els.heroStats.hidden = true;
-    els.heroBigOff.hidden = true;
+    els.heroTop3.innerHTML = `<p class="hero-v3-loading">Nenhuma oferta em destaque no momento.</p>`;
   }
 
   // Marquee com as categorias reais presentes na vitrine.
@@ -1102,6 +1248,16 @@ $$(".quick-filter").forEach(button => {
   });
 });
 
+if (els.categorySelect) {
+  els.categorySelect.addEventListener("change", () => {
+    state.category = els.categorySelect.value;
+    state.nicheFilter = null;
+    buildCategories();
+    applyFilters();
+    document.querySelector("#ofertas").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
 els.marketplaceSelect.addEventListener("change", () => {
   state.marketplace = els.marketplaceSelect.value;
   applyFilters();
@@ -1134,18 +1290,18 @@ $("#year").textContent = new Date().getFullYear();
    INICIALIZAÇÃO
 ========================================================= */
 loadProducts()
-  .then(products => {
+  .then(payload => {
+    const { products, hero } = normalizeProductsPayload(payload);
+    state.heroExport = hero;
 
     // Vitrine deduplicada na exibição: o mesmo produto anunciado
     // duas vezes na mesma loja (outro título/foto igual) aparece
     // uma vez só, valendo a melhor oferta. Em lojas diferentes,
     // as duas opções continuam na grade.
-    state.products = Array.isArray(products)
-      ? dedupeProducts(products.map(product => ({
-          ...product,
-          _randomOrder: Math.random()
-        })))
-      : [];
+    state.products = dedupeProducts(products.map(product => ({
+      ...product,
+      _randomOrder: Math.random()
+    })));
 
     buildCategories();
     buildMarketplaceFilter();
@@ -1171,7 +1327,7 @@ loadProducts()
   .catch(error => {
       console.error("Erro ao carregar os produtos:", error);
       if (els.heroTop3) {
-        els.heroTop3.innerHTML = `<p class="impact-loading">Não foi possível carregar as ofertas agora. Tente recarregar a página.</p>`;
+        els.heroTop3.innerHTML = `<p class="hero-v3-loading">Não foi possível carregar as ofertas agora. Tente recarregar a página.</p>`;
       }
       if (els.resultCount) {
         els.resultCount.textContent = "Não foi possível carregar as ofertas.";

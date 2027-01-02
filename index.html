@@ -83,22 +83,25 @@
 
   <main id="inicio">
 
-    <!-- HERO PRINCIPAL — "Impacto direto" (top 3 descontos reais do produtos.json) -->
-    <section class="impact-hero" aria-label="Ofertas em destaque">
-      <div class="container impact-hero-grid">
-        <div class="impact-hero-copy">
-          <span class="impact-kicker">● Curadoria atualizada hoje</span>
-          <h1>Oferta boa de verdade, <em>sem preço inflado.</em></h1>
-          <p class="impact-sub">Selecionamos ofertas todos os dias e só entra o que tem desconto de verdade. Você clica, compra na loja oficial e pronto.</p>
-          <div><span class="impact-bigoff" id="heroBigOff" hidden></span></div>
-          <div class="impact-stats" id="heroStats" hidden>
-            <div class="impact-stat"><b id="heroStatTotal">–</b><span>ofertas na vitrine</span></div>
-            <div class="impact-stat"><b id="heroStatMax">–</b><span>maior desconto agora</span></div>
-            <div class="impact-stat"><b id="heroStatStores">–</b><span id="heroStatStoresLabel">lojas na vitrine</span></div>
-          </div>
+    <!-- HERO V3 — verde escuro imersivo, 3 cards de vidro em arco.
+         Cards: ofertas marcadas como hero no produtos.json (quando o
+         campo existir e estiver ativo); sem marcação, as melhores
+         ofertas atuais da vitrine. Nenhum dado inventado: sem
+         avaliação, sem frete, sem prova social. -->
+    <section class="hero-v3" aria-label="Ofertas em destaque">
+      <div class="hero-v3-glow" aria-hidden="true"></div>
+      <div class="container hero-v3-inner">
+        <div class="hero-v3-copy">
+          <span class="hero-v3-kicker">⚡ Ofertas verificadas • Atualizado hoje</span>
+          <h1><span>Só entra</span> <span><em>desconto</em></span> <span>de verdade</span></h1>
+          <p class="hero-v3-sub">Produtos que você quer, com preços que você nunca viu. Curadoria real, estoque limitado e descontos comprovados.</p>
         </div>
-        <div class="impact-top3" id="heroTop3" aria-label="Os 3 maiores descontos de agora">
-          <p class="impact-loading">Carregando os maiores descontos…</p>
+        <div class="hero-v3-arc" id="heroTop3" aria-label="Três ofertas em destaque">
+          <p class="hero-v3-loading">Carregando as ofertas em destaque…</p>
+        </div>
+        <div class="hero-v3-actions">
+          <a class="hero-v3-btn hero-v3-btn-primary" href="#ofertas"><span class="hero-v3-btn-label-desktop">Ver ofertas agora</span><span class="hero-v3-btn-label-mobile">Ver todas as ofertas</span> <span class="hero-v3-btn-arrow" aria-hidden="true">→</span></a>
+          <a class="hero-v3-btn hero-v3-btn-ghost" href="como-funciona.html">Como funciona <span class="hero-v3-btn-play" aria-hidden="true">▶</span></a>
         </div>
       </div>
       <div class="impact-marquee" id="heroMarquee" aria-hidden="true" hidden>
@@ -118,6 +121,10 @@
         </button>
       </div>
       <div class="category-rail" id="categoryChips"></div>
+      <div class="category-select-wrap">
+        <label for="categorySelect">Escolha uma categoria</label>
+        <select id="categorySelect" aria-label="Selecionar categoria"></select>
+      </div>
     </section>
 
     <!-- FILTROS -->
